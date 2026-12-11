@@ -100,8 +100,8 @@ export class World {
     this.renderer.setSize(w,h,false);
     this.needsFrame=true;
     const camera = this.camera;
-    Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2,near:1,far:9000});
-    camera.position.z=4000;
+    Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2,near:1,far:60000});
+    camera.position.z=30000;
     camera.updateProjectionMatrix();
     this.background();
 

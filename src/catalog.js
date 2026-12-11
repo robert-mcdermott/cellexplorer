@@ -2,9 +2,9 @@
 export const catalog={
   membrane:['Cell membrane','#56ecf7','A flexible double layer of lipids separates the cell from its environment. Embedded proteins control what crosses. Vesicles can merge with the membrane to release cargo.','uptake'],
   nucleus:['Nucleus','#cd96ff','A double membrane encloses most of the cell’s DNA. Inside, proteins read genes and make RNA. When the cell enters S phase, other proteins copy the DNA.','replication'],
-  nucleolus:['Nucleolus','#ff80b8','This dense region has no surrounding membrane. Here the cell makes and processes most ribosomal RNA, then combines it with proteins to assemble ribosomal subunits.','translation'],
+  nucleolus:['Nucleolus','#ff80b8','This dense region has no surrounding membrane. It makes and processes most ribosomal RNA and combines it with proteins. Follow the turquoise particles as immature ribosomal subunits leave for the cytoplasm.','translation'],
   chromatin:['Chromatin','#e791ff','DNA winds around histone proteins and folds into chromatin. Its organization helps control access to genes. During division, it condenses into compact chromosomes.','transcription'],
-  pores:['Nuclear pores','#edb6fd','Look for small rings on the nuclear envelope. These channels regulate traffic, including the export of processed messenger RNA and the import of proteins.','transcription'],
+  pores:['Nuclear pores','#edb6fd','Look for small rings on the nuclear envelope. These channels regulate traffic across the nuclear envelope. Watch immature ribosomal subunits pass through in turquoise. Other cargo includes messenger RNA going out and proteins coming in.','transcription'],
   rough:['Rough ER','#73b1ff','Ribosomes dot the cytosolic face of the rough endoplasmic reticulum. Proteins destined for secretion can enter its lumen as they are made, fold there and travel on to the Golgi.','transport'],
   smooth:['Smooth ER','#52ead7','These interconnected tubules are continuous with the rough ER. They make lipids, store calcium and help process certain chemicals.'],
   golgi:['Golgi apparatus','#ffbe66','Proteins arrive from the ER at the cis face of this stack of flattened sacs. Enzymes modify their sugar chains. The trans side sorts cargo for delivery.','transport'],

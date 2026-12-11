@@ -102,6 +102,7 @@ export class Batch {
   }
   flush() {
     this.mesh.count=this.n;
+    this.mesh.boundingSphere=null;
     this.mesh.instanceMatrix.needsUpdate=true;
     if(this.n) this.mesh.instanceColor.needsUpdate=true;
     this.n=0;

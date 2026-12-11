@@ -263,13 +263,46 @@ export function cellScene() {
   const e=new Exhibit('cell',36);
   const rand=randomStream(384);
   e.part('membrane',boundary(),vec(-.55,.78,.257),1.16,-1,-.025);
-  const {n,nucleolus,chromatin,pores}=nucleus();
+  const {n,nucleolus,chromatin,pores,env}=nucleus();
   n.position.set(-.096,.053,.075);
   n.scale.setScalar(.366);
   e.part('nucleus',n,vec(-.55,.22,.7),2.13,-1,-.02);
-  e.part('nucleolus',nucleolus,vec(),4.38,1,.035);
+  e.part('nucleolus',nucleolus,vec(),5.32,1,.035);
   e.part('chromatin',chromatin,vec(-.34,-.48,.19),2.37);
   e.part('pores',pores,pores.userData.pin,4.86);
+  // A stream of pre-ribosomal particles passes through one highlighted
+  // pore. Keep positions in nuclear coordinates so they align during orbit.
+  const gate=pores.userData.pin;
+  const normal=gate.clone().normalize();
+  const exportPath=new T.CatmullRomCurve3([
+    nucleolus.position.clone(),
+    nucleolus.position.clone().lerp(gate,.51).add(vec(.08,.01,.04)),
+    gate.clone().addScaledVector(normal,-.085),gate,
+    gate.clone().addScaledVector(normal,.085),
+    gate.clone().addScaledVector(normal,.35).add(vec(-.19,.07,.03))
+  ]);
+  const cargo=group();
+  cargo.userData.key='pores';
+  n.add(cargo);
+  for(let i=0;i<3;i++) {
+    const subunit=molecule(0x5dffe1,172+i,23);
+    subunit.add(motes([glow(vec(),5,0x54faff,.98)]));
+    cargo.add(subunit);
+    e.animate(t=>{
+      const f=(t/7+i/3)%1;
+      subunit.position.copy(exportPath.getPointAt(f));
+      subunit.scale.setScalar(.02*Math.min(1,Math.sin(f*Math.PI)*5));
+      subunit.rotation.y=t*1.36+i;
+    });
+  }
+  e.inspect=key=>{
+    const internal=['nucleolus','chromatin','pores'].includes(key);
+    chromatin.visible=!internal||key==='chromatin';
+    pores.visible=key!=='chromatin';
+    nucleolus.visible=key!=='chromatin';
+    cargo.visible=key!=='chromatin';
+    env.material.uniforms.opacity.value=internal?.14:.48;
+  };
   const rough=stack(false);
   rough.scale.setScalar(.365);
   rough.position.set(-.302,.262,.018);
@@ -363,20 +396,19 @@ export function cellScene() {
   const routes=[
     [vec(.04,.404,.067),vec(.174,.398,.18),vec(.273,.285,.192),vec(.394,.233,.17)],
     [vec(.542,.253,.163),vec(.67,.334,.22),vec(.763,.408,.16),vec(.858,.468,.127)],
-    [vec(.964,-.033,.039),vec(.841,.03,.12),vec(.746,.093,.195),vec(.718,.136,.23)],
-    [vec(-.06,.232,.41),vec(-.02,.415,.57),vec(.16,.531,.68),vec(.277,.602,.68)]
+    [vec(.964,-.033,.039),vec(.841,.03,.12),vec(.746,.093,.195),vec(.718,.136,.23)]
   ];
   routes.forEach((pts,i)=>{
     const line=new T.CatmullRomCurve3(pts);
     const trail=[];
     for(let j=0;j<2;j++){
-      const carrier=sac([0xf5b5ff,0xffc057,0x94ffff,0xa873ff][i],j+12,false);
-      carrier.userData.key=i===3?'pores':'vesicle';
+      const carrier=sac([0xf5b5ff,0xffc057,0x94ffff][i],j+12,false);
+      carrier.userData.key='vesicle';
       e.root.add(carrier);
       e.animate(t=>{
         const f=(t/(6.2+i)+j*.5+i*.26)%1;
         carrier.position.copy(line.getPoint(f));
-        carrier.scale.setScalar((i===3?.012:.026)*Math.min(1,Math.sin(f*Math.PI)*4));
+        carrier.scale.setScalar(.026*Math.min(1,Math.sin(f*Math.PI)*4));
       });
     }
     for(let j=0;j<=24;j++) trail.push(glow(line.getPoint(j/24),.017,i===1?0xffcf74:cyan,.28));

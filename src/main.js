@@ -156,9 +156,21 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='ArrowDown')lens.rotate(0,21);
 });
 
+// A paused model only needs a new frame for an interaction or while the
+// camera is still approaching its destination.
+let dirty=true;
+for(const event of ['click','input','pointermove','pointerleave','keydown','wheel','resize','webglcontextrestored']){
+  window.addEventListener(event,()=>dirty=true,{capture:true,passive:true});
+}
 function frame(now) {
   const dt=Math.min(.075,(now-previous)/1000);previous=now;
-  if(playing&&!scrubbing&&!$('#info').open) time+=dt*speed;
+  const running=playing&&!scrubbing&&!$('#info').open;
+  if(!running&&!dirty&&Math.abs(lens.targetZoom-lens.zoom)<.0001&&lens.center.distanceToSquared(lens.offset())<.01){
+    requestAnimationFrame(frame);
+    return;
+  }
+  dirty=false;
+  if(running)time+=dt*speed;
   e.update(time);
   if(e.id!=='cell'){
     const f=(time%e.duration)/e.duration;

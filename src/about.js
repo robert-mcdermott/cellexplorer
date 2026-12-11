@@ -12,6 +12,7 @@ export const about=closeBtn+`
   <h3>Further reading</h3>
   <div class="sources">
     <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/3-2-the-cytoplasm-and-cellular-organelles">OpenStax · Cellular organelles</a>
+    <a href="https://www.ncbi.nlm.nih.gov/books/NBK26932/">Molecular Biology of the Cell · Nuclear transport</a>
     <a href="https://www.ncbi.nlm.nih.gov/books/NBK26850/">Molecular Biology of the Cell · DNA replication</a>
     <a href="https://www.genome.gov/about-genomics/fact-sheets/Transcriptome-Fact-Sheet">NHGRI · The transcriptome</a>
     <a href="https://www.ncbi.nlm.nih.gov/books/NBK26829/">Molecular Biology of the Cell · Translation</a>

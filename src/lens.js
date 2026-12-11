@@ -50,7 +50,7 @@ export class Lens {
       obj.visible=!isolate || keep.has(obj) ||
         key==='cytosol' || (key==='vesicle' && ['golgi','rough'].includes(obj.userData.key));
     }
-    this.exhibit.isolated=isolate;
+    this.exhibit.inspect?.(key);
   }
   zoomTo(factor,x=innerWidth/2,y=this.box.y+this.box.height/2) {
     const prev=this.targetZoom;
@@ -90,8 +90,11 @@ export class Lens {
     this.center.lerp(this.offset(),rate);
     root.position.copy(this.center).add(this.pan);
     if(this.selected) {
-      const q=this.anchor(this.selected).sub(root.position);
-      root.position.sub(q);
+      // A label often points to the edge. Orbit isolated structures around
+      // their own center, keeping the label anchor for moving details.
+      const centered=e.id==='cell'&&!['ribosome','pores'].includes(this.selected.key);
+      const q=centered?this.selected.node.localToWorld(vec()):this.anchor(this.selected);
+      root.position.sub(q.sub(root.position));
     }
     root.updateMatrixWorld(true);
     const mag=(Math.round(this.zoom*10)/10)+'×';
@@ -132,6 +135,11 @@ export class Lens {
     const {width:w,height:h,top}=this.box;
     const small=compact();
     const visible=this.labels&&!this.selected;
+    if(!visible) {
+      $('#leaders').hidden=true;
+      return;
+    }
+    $('#leaders').hidden=false;
     const whole=this.exhibit.id==='cell';
     const rows=[[],[]];
     for(const p of this.exhibit.parts) {
@@ -139,7 +147,7 @@ export class Lens {
       const x=w/2+a.x,y=innerHeight/2-a.y-top;
       const over=this.hover===p.key;
       const valid=(typeof p.show==='function'?p.show():true);
-      const use=visible && valid && (p.side||over) && x>8&&x<w-8&&y>4&&y<h-5;
+      const use=valid && (p.side||over) && x>8&&x<w-8&&y>4&&y<h-5;
       p.btn.hidden=!use;
       p.g.style.display=use?'':'none';
       if(!use) continue;
