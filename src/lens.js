@@ -141,13 +141,14 @@ export class Lens {
       p.g.style.display=use?'':'none';
       if(!use) continue;
       p.btn.classList.toggle('active',over);
-      const side=Math.abs(x-w/2)>this.radius*.13?(x>w/2?1:-1):p.side||1;
+      const side=Math.abs(x-w/2)>this.radius*(whole?.13:.48)?(x>w/2?1:-1):p.side||1;
       rows[side===1?1:0].push({p,x,y,over,ideal:y+p.lift*this.radius});
     }
     for(let i=0;i<2;i++){
       let list=rows[i];
-      const min=small?80:i?25:Math.min(124,h*.24);
-      const max=h-(whole?(small?36:18):(small?106:84));
+      const titleBottom=$('.scene-heading').getBoundingClientRect().bottom-top;
+      const min=small?titleBottom+22:i?25:titleBottom+30;
+      const max=h-(whole?(small?36:18):$('#caption').offsetHeight+26);
       const gap=small?34:49;
       const capacity=Math.max(1,Math.floor((max-min)/gap)+1);
       // Drop secondary labels before they can collide on small screens.
@@ -165,7 +166,7 @@ export class Lens {
         const width=b.offsetWidth;
         const edge=small?9:Math.max(w*.031,24);
         const dx=Math.sqrt(Math.max(.32,1-((y2-h*.5)/this.radius)**2));
-        const spread=whole?(.68+.48*dx):1.1;
+        const spread=whole?(.68+.48*dx):1.29;
         const desired=this.radius*spread;
         const inset=i&&Math.abs(y2-h/2)<119&&!small?edge+67:edge;
         const left=i?Math.min(w-inset-width,w/2+desired):Math.max(inset,w/2-desired-width);

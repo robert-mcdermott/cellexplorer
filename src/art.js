@@ -87,6 +87,7 @@ export class Batch {
     this.color=new T.Color();
   }
   add(p,r,c,q) {
+    if(this.n>=this.mesh.instanceMatrix.count) throw new RangeError("Instance batch overflow");
     if(q) {
       this.obj.position.lerpVectors(p,q,.5);
       this.obj.quaternion.setFromUnitVectors(this.up,q.clone().sub(p).normalize());

@@ -1,12 +1,21 @@
 import {World,dispose} from './world.js';
-import {cellScene} from './cell.js';
+import {factories,modes,caption} from './processes.js';
+import {about} from './about.js';
 import {icon,views,scenes,$,action,closeBtn} from './ui.js';
 import {catalog} from './catalog.js';
 import {Lens} from './lens.js';
 
 const world=new World($('#microscope'));
 const lens=new Lens(world,focus);
-const factories={cell:cellScene};
+const scrub=$('#scrub input');
+let scrubbing=false;
+scrub.onpointerdown=()=>{scrubbing=true};
+scrub.onpointerup=scrub.onpointercancel=scrub.onlostpointercapture=()=>{scrubbing=false};
+scrub.oninput=()=>{time=+scrub.value/1000*(e.duration-.0001)};
+$('#help').onclick=()=>{closeMenus();$('#info').showModal()};
+$('#info').innerHTML=about;
+$('#info .close').onclick=()=>$('#info').close();
+$('#info').querySelectorAll('a').forEach(link=>{link.target='_blank';link.rel='noopener noreferrer'});
 let e, time=0, speed=1, playing=world.motion, previous=0;
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
 $('#views').innerHTML=views.map(([key,title,s])=>`<button data-view="${key}">${icon(s)}${title}</button>`).join('');
@@ -19,20 +28,35 @@ function load(id) {
   const [title,location]=scenes[id];
   $('h1').textContent=title;
   $('#phase').textContent=location;
-  $('#details').hidden=$('#caption').hidden=true;
+  $('#details').hidden=true;
+  $('#caption').hidden=id==='cell';
+  const siblings=modes[id]||[];
+  $('#variants').innerHTML=siblings.map(x=>'<button data-view="'+x+'" aria-pressed="'+(x===id)+'">'+scenes[x][0]+'</button>').join('');
+  document.body.dataset.scene=id;
+  document.body.classList.remove('focused');
   $('#index span').textContent=id==='cell'?'Organelles':'Structures';
   $('#scale').hidden=id!=='cell';
   $('#scrub').hidden=id==='cell';
   $('#hint').innerHTML=id==='cell'?icon('move')+'Drag to rotate &nbsp;·&nbsp; Scroll to zoom':'';
-  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.view===id);
+  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.view===(siblings[0]||id));
   lens.load(e);
   closeMenus();
 }
 function focus(key) {
   const panel=$('#details');
   closeMenus();
+  if(e.id==='division'&&key) {
+    const part=e.parts.find(p=>p.key===key);
+    if(part?.show&&!part.show()) {
+      const moment={chromosomes:.41,poles:.29,spindle:.43,daughter:.97,cleavage:.84};
+      time=moment[key]*e.duration;
+      e.update(time);
+    }
+    playing=false;playback();
+  }
   lens.reset(key);
   panel.hidden=!key;
+  document.body.classList.toggle('focused',!!key);
   if(!key)return;
   const [title,color,text,related]=catalog[key];
   panel.style.setProperty('--accent',color);
@@ -121,8 +145,18 @@ document.addEventListener('keydown',ev=>{
 
 function frame(now) {
   const dt=Math.min(.075,(now-previous)/1000);previous=now;
-  if(playing&&!$('#info').open) time+=dt*speed;
+  if(playing&&!scrubbing&&!$('#info').open) time+=dt*speed;
   e.update(time);
+  if(e.id!=='cell'){
+    const f=(time%e.duration)/e.duration;
+    if(!scrubbing)scrub.value=Math.round(f*1000);
+    scrub.style.setProperty('--pos',f*100+'%');
+    const text=caption(e.id,f);
+    if($('#caption').dataset.caption!==text){
+      $('#caption').innerHTML=text;
+      $('#caption').dataset.caption=text;
+    }
+  }
   lens.frame(dt,time);
   world.render(time);
   requestAnimationFrame(frame);

@@ -124,7 +124,7 @@ export function mitochondrialModel(seed=1) {
   return root;
 }
 
-function stack(golgi,seed=2) {
+export function stack(golgi,seed=2) {
   const sheets=group(), rand=randomStream(seed), ribos=[];
   const count=golgi?6:5;
   for(let i=0;i<count;i++) {
