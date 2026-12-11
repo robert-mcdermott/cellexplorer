@@ -14,7 +14,7 @@ export class Lens {
     this.pan=vec();
     this.center=vec();
     this.spin=new T.Quaternion();
-    this.labels=true;
+    this.labels=$('#labels').getAttribute('aria-pressed')==='true';
     this.bindPointer();
     this.resize();
   }
@@ -237,7 +237,7 @@ export class Lens {
     canvas.onpointermove=e=>{
       const p=touch.get(e.pointerId);
       if(!p) {
-        if(!this.selected&&performance.now()-lastHover>90&&e.pointerType==='mouse'){
+        if(this.labels&&!this.selected&&performance.now()-lastHover>90&&e.pointerType==='mouse'){
           this.hover=this.pick(e.clientX,e.clientY);lastHover=performance.now();
         }
         return;

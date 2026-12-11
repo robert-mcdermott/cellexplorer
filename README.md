@@ -1,6 +1,6 @@
 # Cell Explorer
 
-Cell Explorer opens on a living 3D illustration of a human cell in interphase. Turn it to bring hidden structures into view, select a label or object, or switch to a different scale at any time. There is no prescribed sequence.
+Cell Explorer opens on a living 3D illustration of a human cell in interphase. Labels start hidden. Choose **Labels** or press **L** to show them. You can turn the cell, select objects and switch views with the labels on or off. There is no prescribed sequence.
 
 ## Run it
 
