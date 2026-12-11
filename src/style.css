@@ -149,7 +149,7 @@ dialog p{margin-top:12px}
   #brand{height:38px;font-size:20px}
   #brand svg{width:31px}
   nav{left:50%;bottom:8px;width:94vw;justify-content:space-between;padding:3px;border-radius:20px}
-  nav button{height:43px;flex-direction:column;gap:3px;flex:1;border-radius:16px;padding:0 5px;font-size:clamp(10px,2.63vw,13px)}
+  nav button{height:43px;flex-direction:column;gap:3px;flex:1;border-radius:16px;padding:0 2px;font-size:clamp(9px,2.47vw,13px)}
   nav svg{display:block;width:16px;height:16px}
   .scene-heading{top:13px}
   .eyebrow{font-size:10px}
@@ -196,11 +196,13 @@ dialog p{margin-top:12px}
 @media(max-width:375px) {
   #play{width:32px;height:32px}
   .rail output{display:none}
+  .rail button{width:28px}
+  .rail hr{margin:0 2px}
   #hint{display:none}
   #index{height:42px;width:42px}
   #labels svg{display:none}
   #scrub input{width:calc(92vw - 230px)}
-  h1{font-size:20px}
+  h1{font-size:clamp(17px,5.3vw,20px)}
 }
 @media(max-height:590px) and (orientation:landscape){
   :root{--top:54px;--bottom:58px;--pad:2vw}
@@ -241,4 +243,15 @@ dialog p{margin-top:12px}
   #labels span{display:none}
   #brand svg{width:25px}
 }
+@media(max-width:520px) and (orientation:landscape){
+  nav{left:46%}
+  nav button{padding:0 4px;font-size:10px}
+}
+@media(max-width:430px) and (orientation:portrait){
+  nav{gap:0}
+  .eyebrow{letter-spacing:.1em}
+  h1{font-size:5.2vw}
+}
+.unavailable{max-width:440px;padding:30px;margin:24vh auto}
+.unavailable p{margin-top:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -17,5 +17,8 @@ export const about=closeBtn+`
     <a href="https://www.ncbi.nlm.nih.gov/books/NBK26829/">Molecular Biology of the Cell · Translation</a>
     <a href="https://www.ncbi.nlm.nih.gov/books/NBK9889/">The Cell · Endoplasmic reticulum</a>
     <a href="https://www.ncbi.nlm.nih.gov/books/NBK9885/">The Cell · Oxidative phosphorylation</a>
+    <a href="https://www.ncbi.nlm.nih.gov/books/NBK26888/">Molecular Biology of the Cell · Molecular motors</a>
+    <a href="https://www.ncbi.nlm.nih.gov/books/NBK9831/">The Cell · Endocytosis</a>
+    <a href="https://www.ncbi.nlm.nih.gov/books/NBK9957/">The Cell · Protein degradation</a>
     <a href="https://openstax.org/books/biology/pages/10-2-the-cell-cycle">OpenStax · The cell cycle</a>
   </div>`;

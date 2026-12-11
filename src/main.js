@@ -5,10 +5,20 @@ import {icon,views,scenes,$,action,closeBtn} from './ui.js';
 import {catalog} from './catalog.js';
 import {Lens} from './lens.js';
 
-const world=new World($('#microscope'));
+const canvas=$('#microscope');
+if(!canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})){
+  document.querySelector('main').innerHTML='<div class="unavailable"><h1>Cell Explorer</h1><p>This model needs WebGL 2. Enable graphics acceleration or open it in a browser with WebGL 2 support.</p></div>';
+  throw new Error('WebGL 2 is unavailable');
+}
+const world=new World(canvas);
 const lens=new Lens(world,focus);
 const scrub=$('#scrub input');
-let scrubbing=false;
+let scrubbing=false, resumeOnClose=false;
+const short={transport:'Secretion',motor:'Motors',uptake:'Uptake',breakdown:'Breakdown'};
+const moments={chromosomes:.41,poles:.29,spindle:.43,daughter:.97,cleavage:.84,peptides:.65,ubiquitin:.21,unfolding:.28};
+function releaseHold(){
+  if(resumeOnClose){playing=true;resumeOnClose=false;playback()}
+}
 scrub.onpointerdown=()=>{scrubbing=true};
 scrub.onpointerup=scrub.onpointercancel=scrub.onlostpointercapture=()=>{scrubbing=false};
 scrub.oninput=()=>{time=+scrub.value/1000*(e.duration-.0001)};
@@ -22,22 +32,24 @@ $('#views').innerHTML=views.map(([key,title,s])=>`<button data-view="${key}">${i
 
 function load(id) {
   if(!factories[id])return;
+  releaseHold();
   if(e) {dispose(e.root);world.layer.remove(e.root)}
   e=factories[id]();
   time=0;
+  e.update(time);
   const [title,location]=scenes[id];
   $('h1').textContent=title;
   $('#phase').textContent=location;
   $('#details').hidden=true;
   $('#caption').hidden=id==='cell';
   const siblings=modes[id]||[];
-  $('#variants').innerHTML=siblings.map(x=>'<button data-view="'+x+'" aria-pressed="'+(x===id)+'">'+scenes[x][0]+'</button>').join('');
+  $('#variants').innerHTML=siblings.map(x=>'<button data-view="'+x+'" aria-pressed="'+(x===id)+'">' + (short[x]||scenes[x][0]) +'</button>').join('');
   document.body.dataset.scene=id;
   document.body.classList.remove('focused');
   $('#index span').textContent=id==='cell'?'Organelles':'Structures';
   $('#scale').hidden=id!=='cell';
   $('#scrub').hidden=id==='cell';
-  $('#hint').innerHTML=id==='cell'?icon('move')+'Drag to rotate &nbsp;·&nbsp; Scroll to zoom':'';
+  $('#hint').innerHTML=id==='cell'?icon('move')+'Drag to rotate &nbsp;·&nbsp; '+(matchMedia('(pointer:coarse)').matches?'Pinch':'Scroll')+' to zoom':'';
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.view===(siblings[0]||id));
   lens.load(e);
   closeMenus();
@@ -45,13 +57,14 @@ function load(id) {
 function focus(key) {
   const panel=$('#details');
   closeMenus();
-  if(e.id==='division'&&key) {
+  releaseHold();
+  if(key && (e.id==='division'||key in moments)) {
     const part=e.parts.find(p=>p.key===key);
     if(part?.show&&!part.show()) {
-      const moment={chromosomes:.41,poles:.29,spindle:.43,daughter:.97,cleavage:.84};
-      time=moment[key]*e.duration;
+      time=moments[key]*e.duration;
       e.update(time);
     }
+    resumeOnClose=playing;
     playing=false;playback();
   }
   lens.reset(key);
@@ -95,7 +108,7 @@ function playback(){
   $('#speed').innerHTML=speed+'×'+icon('down');
   $('#rates').innerHTML=[.25,.5,1,1.5,2,4].map(r=>`<button data-rate="${r}" aria-pressed="${speed===r}">${r}×</button>`).join('');
 }
-$('#play').onclick=()=>{playing=!playing;playback()};
+$('#play').onclick=()=>{resumeOnClose=false;playing=!playing;playback()};
 $('#speed').onclick=()=>{
   const visible=$('#rates').hidden;
   closeMenus();

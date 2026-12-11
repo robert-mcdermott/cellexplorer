@@ -244,6 +244,17 @@ function skeleton(e) {
     filaments.push(tube(pts,.00166,tint(0x25c8ec,.16,{transparent:true,opacity:.38,depthWrite:false}),28));
   }
   const actin=group(...filaments,motes(points));
+  const scaffold=group();
+  for(let i=0;i<16;i++){
+    const a=i/16*TAU;
+    const path=Array.from({length:12},(_,j)=>{
+      const r=.423+j*.029;
+      const angle=a+.11*Math.sin(j*.6)+j*.079;
+      return vec(r*Math.cos(angle)-.08,r*Math.sin(angle),-.216+.168*Math.cos(i+j*.29));
+    });
+    scaffold.add(tube(path,.0029,tint(0x9981da,.22,{transparent:true,opacity:.39,depthWrite:false}),34));
+  }
+  e.part('intermediate',scaffold,vec(-.19,.46,-.23),1.28);
   e.part('actin',actin,filaments[0].geometry.parameters.path.getPoint(.53),1.6);
   e.part('centrosome',centrosome(),vec(),5,1,.06).position.copy(hub);
 }

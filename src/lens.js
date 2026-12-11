@@ -4,6 +4,7 @@ import {catalog} from './catalog.js';
 
 const limit=(n,min,max)=>Math.max(min,Math.min(max,n));
 const compact=()=>innerWidth<800;
+const landscape=()=>innerHeight<=590&&innerWidth>innerHeight;
 
 export class Lens {
   constructor(world,onSelect) {
@@ -21,12 +22,14 @@ export class Lens {
     const rect=$('#viewport').getBoundingClientRect();
     this.box=rect;
     const {width:w,height:h}=rect;
-    this.radius=Math.min(h*.454,w*(compact()?.43:.27));
+    const whole=this.exhibit?.id==='cell';
+    this.radius=Math.min(h*.454,w*(compact()?(whole?.43:.368):.27));
     this.mid=vec(0,innerHeight/2-rect.y-h*.496,0);
     if(compact()) this.mid.y-=h*.018;
   }
   load(exhibit) {
     this.exhibit=exhibit;
+    this.resize();
     this.world.layer.add(exhibit.root);
     this.reset();
     this.zoom=this.targetZoom;
@@ -59,7 +62,7 @@ export class Lens {
   offset() {
     const center=this.mid.clone();
     if(this.selected) {
-      if(compact()) center.y+=Math.min(130,this.box.height*.22);
+      if(compact()&&!landscape()) center.y+=Math.min(130,this.box.height*.22);
       else center.x+=Math.min(innerWidth*.17,203);
     } else if(this.exhibit.id!=='cell'){
       center.y-=compact()?0:8;
@@ -141,18 +144,19 @@ export class Lens {
       p.g.style.display=use?'':'none';
       if(!use) continue;
       p.btn.classList.toggle('active',over);
-      const side=Math.abs(x-w/2)>this.radius*(whole?.13:.48)?(x>w/2?1:-1):p.side||1;
+      const side=!whole&&p.side?p.side:Math.abs(x-w/2)>this.radius*.13?(x>w/2?1:-1):p.side||1;
       rows[side===1?1:0].push({p,x,y,over,ideal:y+p.lift*this.radius});
     }
     for(let i=0;i<2;i++){
       let list=rows[i];
       const titleBottom=$('.scene-heading').getBoundingClientRect().bottom-top;
-      const min=small?titleBottom+22:i?25:titleBottom+30;
+      const min=landscape()&&i?66:small?titleBottom+22:i?25:titleBottom+30;
       const max=h-(whole?(small?36:18):$('#caption').offsetHeight+26);
       const gap=small?34:49;
       const capacity=Math.max(1,Math.floor((max-min)/gap)+1);
       // Drop secondary labels before they can collide on small screens.
-      const limitCount=Math.min(capacity,small?3:7);
+      const portrait=small&&h>w*1.28;
+      const limitCount=Math.min(capacity,portrait&&whole&&h>570?4:small?3:7);
       if(list.length>limitCount) {
         list.sort((a,b)=>(b.over?100:0)-(a.over?100:0)+(b.p.priority||0)-(a.p.priority||0));
         list.splice(limitCount).forEach(({p})=>{p.btn.hidden=true;p.g.style.display='none'});
@@ -161,7 +165,14 @@ export class Lens {
       let prev=min-gap;
       list.forEach((row,j)=>{
         const {p,x,y}=row,b=p.btn;
-        const y2=limit(row.ideal,prev+gap,max-gap*(list.length-j-1));
+        let ideal=row.ideal;
+        if(portrait) {
+          const distance=this.radius*(whole?.89:.72);
+          const above=j<Math.ceil(list.length/2);
+          ideal=above?Math.min(ideal,h*.51-distance-(Math.ceil(list.length/2)-1-j)*gap):
+            Math.max(ideal,h*.51+distance+(j-Math.ceil(list.length/2))*gap);
+        }
+        const y2=limit(ideal,prev+gap,max-gap*(list.length-j-1));
         prev=y2;
         const width=b.offsetWidth;
         const edge=small?9:Math.max(w*.031,24);

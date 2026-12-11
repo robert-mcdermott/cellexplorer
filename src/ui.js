@@ -1,6 +1,7 @@
 const icons={
   cell:'<path d="M3 9Q5 2 12 3t9 7q2 8-6 11Q7 23 4 17Q1 13 3 9Z"/><circle cx="11" cy="12" r="4"/><path d="M16 8h.1M17 15h.1M10 18h.1"/>',
   dna:'<path d="M4 2c0 16 16 4 16 20M4 22C4 6 20 18 20 2M4 5h16M4 19h16M6 9h12M6 15h12" transform="rotate(37 12 12)"/>',
+  transport:'<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M3 12q1 8 8 8m-3-3 3 3-3 3M21 12q-1-8-8-8m3 3-3-3 3-3"/>',
   protein:'<circle cx="12" cy="4" r="2.5"/><circle cx="5" cy="12" r="3"/><circle cx="14" cy="18" r="3.5"/><circle cx="19.5" cy="10" r="2.4"/><path d="m10 6-3 4m7-4 4 3m0 3-2 3m-5 2-4-3"/>',
   energy:'<path d="m14 2-11 12h8l-1 8 11-13h-8Z"/>',
   division:'<path d="M6 5a7 7 0 0 0 2 14c3 0 3-2 6-1a7 7 0 1 0 0-12c-3 1-4-2-8-1Z"/><circle cx="8" cy="12" r="2.3"/><circle cx="16.5" cy="12" r="2"/>',
@@ -25,6 +26,7 @@ export const views=[
   ['cell','Whole cell','cell'],
   ['replication','DNA & RNA','dna'],
   ['translation','Proteins','protein'],
+  ['transport','Transport','transport'],
   ['energy','Energy','energy'],
   ['division','Division','division']
 ];
@@ -34,6 +36,8 @@ export const scenes={
   transcription:['Transcription','Nucleus · Interphase'],
   translation:['Translation','Cytoplasm'],
   transport:['Protein transport','Secretory pathway'],
+  motor:['Molecular motors','Cytoskeleton'],uptake:['Endocytosis','Cell surface'],
+  breakdown:['Protein breakdown','Cytosol'],
   energy:['ATP synthesis','Mitochondrion'],
   division:['Cell division','M phase'],
 };

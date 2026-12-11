@@ -1,6 +1,6 @@
 // Each entry has a name, accent, observation and optional related view.
 export const catalog={
-  membrane:['Cell membrane','#56ecf7','A flexible double layer of lipids separates the cell from its environment. Embedded proteins control what crosses. Vesicles can merge with the membrane to release cargo.','transport'],
+  membrane:['Cell membrane','#56ecf7','A flexible double layer of lipids separates the cell from its environment. Embedded proteins control what crosses. Vesicles can merge with the membrane to release cargo.','uptake'],
   nucleus:['Nucleus','#cd96ff','A double membrane encloses most of the cell’s DNA. Inside, proteins read genes and make RNA. When the cell enters S phase, other proteins copy the DNA.','replication'],
   nucleolus:['Nucleolus','#ff80b8','This dense region has no surrounding membrane. Here the cell makes and processes most ribosomal RNA, then combines it with proteins to assemble ribosomal subunits.','translation'],
   chromatin:['Chromatin','#e791ff','DNA winds around histone proteins and folds into chromatin. Its organization helps control access to genes. During division, it condenses into compact chromosomes.','transcription'],
@@ -9,17 +9,17 @@ export const catalog={
   smooth:['Smooth ER','#52ead7','These interconnected tubules are continuous with the rough ER. They make lipids, store calcium and help process certain chemicals.'],
   golgi:['Golgi apparatus','#ffbe66','Proteins arrive from the ER at the cis face of this stack of flattened sacs. Enzymes modify their sugar chains. The trans side sorts cargo for delivery.','transport'],
   mitochondrion:['Mitochondrion','#ff9762','The inner membrane folds into cristae. Across this membrane, a proton gradient powers ATP synthase. A mitochondrion also carries a small genome of its own.','energy'],
-  microtubules:['Microtubules','#43d6fa','Long tubes of tubulin radiate from the centrosome. Motor proteins use them as tracks to move cargo. During mitosis they form the spindle.','division'],
+  microtubules:['Microtubules','#43d6fa','Long tubes of tubulin radiate from the centrosome. Motor proteins use them as tracks to move cargo. During mitosis they form the spindle.','motor'],
   actin:['Actin cortex','#7bd9f5','A mesh of actin filaments under the cell membrane helps support the cell surface. During division, actin and myosin form a contractile ring that tightens between the daughters.','division'],
   centrosome:['Centrosome','#ffdd79','Two centrioles sit at an angle inside a cloud of microtubule-organizing proteins. The centrosome duplicates before mitosis, helping establish the two spindle poles.','division'],
-  lysosome:['Lysosome','#abf781','Pumps maintain an acidic interior. Digestive enzymes break down material from outside the cell and worn-out cell components, returning smaller molecules for reuse.'],
+  lysosome:['Lysosome','#abf781','Pumps maintain an acidic interior. Digestive enzymes break down material from outside the cell and worn-out cell components, returning smaller molecules for reuse.','uptake'],
   peroxisome:['Peroxisome','#68f5be','Enzymes break down very long chain fatty acids here. Some reactions produce hydrogen peroxide, which another enzyme, catalase, helps remove.'],
-  endosome:['Endosome','#5dc6ff','Material brought in from the surface arrives in endosomes. Some cargo returns to the membrane. Other material moves toward lysosomes for digestion.'],
+  endosome:['Endosome','#5dc6ff','Material brought in from the surface arrives in endosomes. Some cargo returns to the membrane. Other material moves toward lysosomes for digestion.','uptake'],
   lipid:['Lipid droplet','#ffdc79','A single layer of phospholipids surrounds a core of neutral lipids. The cell can draw on this reserve for energy and membrane building blocks.'],
   vesicle:['Transport vesicle','#ffbc6c','Membrane carriers move cargo between compartments. Follow the golden carriers as they leave the Golgi and travel toward the cell surface.','transport'],
   cytosol:['Cytosol','#73e5ed','This crowded, water-rich fluid surrounds the organelles. Small molecules diffuse through it. Many reactions take place here, including the first stages of glucose breakdown.'],
   ribosome:['Ribosomes','#8be6fc','Several ribosomes can translate one messenger RNA at the same time. Each reads groups of three RNA letters and links amino acids into a protein chain.','translation'],
-  proteasome:['Proteasome','#bb92ff','A molecular complex unfolds selected proteins, often marked with ubiquitin, and breaks them into short peptides. The cell can reuse the resulting amino acids.'],
+  proteasome:['Proteasome','#bb92ff','A molecular complex unfolds selected proteins, often marked with ubiquitin, and breaks them into short peptides. The cell can reuse the resulting amino acids.','breakdown'],
 };
 
 Object.assign(catalog,{
@@ -52,4 +52,20 @@ Object.assign(catalog,{
   chromosomes:['Chromosomes','#e3a6fc','Each duplicated chromosome starts as two sister chromatids held together. They become separate chromosomes in anaphase. Six examples stand in for the usual 46 chromosomes of a human somatic cell.'],
   spindle:['Spindle fibers','#72efdd','Dynamic microtubules attach to kinetochores, the protein assemblies on chromosomes. Together with motors and other spindle fibers they move the two sets apart.'],
   poles:['Spindle poles','#ffd775','The two centrosomes help organize microtubules into a bipolar spindle. Each daughter will inherit one centrosome.'],
+});
+Object.assign(catalog,{
+  track:['Microtubule','#6dcaff','Tubulin subunits form a hollow tube. This motor steps along one row of repeating binding sites, toward the plus end of the microtubule.'],
+  kinesin:['Kinesin motor','#ffbe43','Kinesin-1 uses cycles of ATP binding and hydrolysis to alternate its two heads. The rear head swings past the other to reach a new site. Each step moves the motor about 8 nanometers.','energy'],
+  linker:['Stalk','#ffa550','A coiled stalk connects the two motor heads to a cargo-binding tail. Adapter proteins help link the tail to the surface of a vesicle.'],
+  cargo:['Vesicle cargo','#c98bff','A membrane vesicle carries cargo through the crowded cytoplasm. Other motors, including dynein, can transport cargo the opposite way.','transport'],
+  core:['Proteasome core','#c684ff','Protein subunits form four stacked rings. Catalytic sites inside the cylinder cut an unfolded protein into short peptides.'],
+  cap:['Regulatory particle','#43e1cb','This assembly recognizes suitable tagged proteins. It removes their ubiquitin tags and uses ATP to unfold and feed the protein into the central chamber.','energy'],
+  ubiquitin:['Ubiquitin chain','#ffba51','A chain of ubiquitin molecules can mark a protein for destruction. Enzymes remove the tags so the cell can reuse them.'],
+  unfolding:['Protein substrate','#ff7eb1','The folded protein is too wide for the central channel. The regulatory particle grips the chain, unfolds it and threads it inside.'],
+  peptides:['Peptides','#ff76ad','Short protein fragments emerge from the core. Other enzymes can break these into individual amino acids, available to build new proteins.','translation'],
+  pit:['Membrane pit','#5bcffd','A region of the plasma membrane bends into the cytoplasm, gathering cargo. Its neck closes and a small vesicle pinches away. This cutaway compresses the pinching and fusion steps.'],
+  sorting:['Endosome','#48c4fc','An incoming carrier delivers molecules to an early endosome. Acidification helps some cargo separate from its receptors. The orange cargo follows the degradative route through later endosomal compartments, simplified here.'],
+  digestion:['Lysosome','#a9eb74','Enzymes in the acidic interior digest incoming cargo. Transporters return useful breakdown products to the cytosol. The animation combines late endosome maturation and fusion into one transfer.'],
+  receptor:['Receptor','#db92ff','This receptor binds cargo outside the cell. After the endosome releases the cargo from the receptor, a recycling carrier returns the receptor to the surface.'],
+  intermediate:['Intermediate filaments','#c09bff','Rope-like protein fibers help the cell withstand tension. Their composition varies across tissues. These fibers form a support network around the nucleus and through the cytoplasm.'],
 });

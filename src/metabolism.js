@@ -29,7 +29,7 @@ function unit(color,seed,x,y,z,rx,ry=rx,rz=rx) {
 export function energyScene(){
   const e=new Exhibit('energy',12);
   e.radius=1.32;
-  const sheet=lipids(24,5,(x,z)=>(Math.abs(x+.69)<.145||Math.abs(x-.446)<.14)&&Math.abs(z)<.15);
+  const sheet=lipids(24,5,(x,z)=>(Math.abs(x+.69)<.17||Math.abs(x-.446)<.16)&&z>-.16);
   e.part('innerMembrane',sheet,vec(-1.25,0,.27),1.49,-1,.21);
   const pump=group();
   for(let i=0;i<6;i++){

@@ -220,7 +220,7 @@ export function translationScene() {
     const tip=orb(.053,0xffbe43);
     tip.position.set(-.134,.376,0);
     trna.add(arm.mesh,tip);
-    if(!j)e.part('trna',trna,vec(0,.11,0),2.13,1,.36);
+    if(j===1)e.part('trna',trna,vec(0,.11,0),2.13,1,.36);
     else {trna.userData.key='trna';e.root.add(trna)}
     adaptors.push({trna,tip});
   }
