@@ -46,16 +46,24 @@ This is a conceptual model. It omits many intermediates and specialized cell fun
 
 ## Package and maintain
 
-The site can be hosted at a subpath. For GitHub Pages, serve the repository root on the branch containing this project, or extract the web archive into the directory served by Pages. Keep `index.html`, `.nojekyll`, `src/` and `vendor/` together. No production build service or backend is required.
+The site can be hosted at a subpath. For GitHub Pages, serve the repository root on the branch containing this project, or extract the web archive into the directory served by Pages. Keep `index.html`, `.nojekyll`, `assets/`, `src/` and `vendor/` together. No production build service or backend is required.
 
 ```sh
 npm test
 npm ci
 npm run standalone
-git archive --format=zip --output=output/cell-explorer.zip HEAD -- .nojekyll index.html src vendor
+git archive --format=zip --output=output/cell-explorer.zip HEAD -- .nojekyll index.html assets src vendor
 ```
 
 The archive uses the committed revision. Generated files in `output/` are ignored by Git. Run `npm run vendor` only to refresh the committed Three.js module after changing the version or exports. Three.js is distributed under the [MIT license](vendor/three.LICENSE.txt).
+
+## Social preview
+
+[Cell Explorer on GitHub Pages](https://robert-mcdermott.github.io/cellexplorer/) uses the Open Graph and X card tags in `index.html`. If the site moves, update the absolute canonical, page and image URLs there. The artwork is a static JPEG so a link preview needs no WebGL or JavaScript.
+
+To regenerate the artwork, run `npm start` and open [the share composition](http://127.0.0.1:4390/tools/social-preview.html) in Chromium at 1200 × 630 CSS pixels with device scale factor 1. Capture the viewport as `assets/cell-explorer-social.jpg` at JPEG quality 94 after `body[data-ready="true"]` appears. The composition uses the same cell model and logo as the viewer.
+
+## Tests and source files
 
 The model tests exercise all ten scenes at multiple times in both directions, check mesh and anchor data, verify navigation and confirm that the chromatids move into two sets. Browser checks should also cover rendered appearance, selection, rotating, pinching, reduced motion, time controls and the standalone file with networking disabled.
 

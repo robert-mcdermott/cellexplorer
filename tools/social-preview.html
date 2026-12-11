@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Cell Explorer share artwork</title>
+<style>
+  body{margin:0;width:1200px;height:630px;overflow:hidden;background:#020b19;color:#f8fdff;font-family:system-ui,sans-serif}
+  canvas{display:block;width:1200px;height:630px}
+  main{isolation:isolate;position:relative}
+  main::after{content:"";position:absolute;inset:0;background:
+    radial-gradient(ellipse at 5% 52%,#030c1ee0,transparent 43%),
+    radial-gradient(circle at 71% 50%,transparent 24%,#07cfff24 31%,transparent 53%)}
+  article{position:absolute;left:80px;top:153px;z-index:1}
+  header{display:flex;align-items:center;gap:15px;font-size:23px;font-weight:680;color:#86f8f8;letter-spacing:4px;margin:0 0 20px 5px}
+  svg{width:49px;height:49px}
+  h1{font-size:120px;font-weight:700;line-height:1;margin:0;letter-spacing:-.024em}
+  span{display:block;background:linear-gradient(110deg,#98fff4,#45edf0 51%,#5cbaff);background-clip:text;color:transparent;padding:0 12px 28px 0}
+</style>
+<main>
+  <canvas></canvas>
+  <article>
+    <header>INTERACTIVE 3D</header>
+    <h1>Cell<span>Explorer</span></h1>
+  </article>
+</main>
+<script type="module">
+  import {World} from '../src/world.js';
+  import {cellScene} from '../src/cell.js';
+
+  // Keep the artwork tied to the real model and its mark. Render at a fixed
+  // time and supersample the fine structures for a clean thumbnail.
+  const html=await (await fetch('../index.html')).text();
+  const brand=new DOMParser().parseFromString(html,'text/html').querySelector('#brand svg');
+  document.querySelector('header').prepend(brand);
+  const world=new World(document.querySelector('canvas'));
+  world.px=2;
+  world.renderer.setPixelRatio(world.px);
+  world.bg.material.uniforms.home.value=1;
+  const cell=cellScene();
+  world.layer.add(cell.root);
+  cell.root.position.set(304,-9,0);
+  cell.root.scale.setScalar(343);
+  cell.root.rotation.set(.045,-.08,-.085);
+  cell.update(2.4);
+  world.render(2.4);
+  document.body.dataset.ready='true';
+</script>
+</html>
