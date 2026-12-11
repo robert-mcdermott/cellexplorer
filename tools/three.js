@@ -1,4 +1,4 @@
-// Only bundle the renderer and primitives used by the game.
+// Only bundle the renderer and primitives used by Cell Explorer.
 export {
   AdditiveBlending, AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture,
   Color, CylinderGeometry, DirectionalLight, DoubleSide, FrontSide, Group,
