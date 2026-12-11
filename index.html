@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030b17">
+  <meta name="description" content="A living 3D atlas of a human cell. Observe organelles, DNA replication, transcription, translation, ATP synthesis and mitosis at your own pace.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2316314a' stroke='%2359eddf' stroke-width='3'/%3E%3Ccircle cx='15' cy='16' r='6' fill='%23d384ff'/%3E%3C/svg%3E">
+  <title>Cell Explorer · A living human cell</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+<main>
+  <canvas id="microscope" aria-label="Interactive 3D model. Drag to rotate, scroll or pinch to zoom. Use the structure list to select a specific part."></canvas>
+  <header>
+    <button id="brand" aria-label="Cell Explorer home">
+      <svg viewBox="0 0 42 42" fill="none" aria-hidden="true">
+        <path stroke="#55ebef" stroke-width="2.4" d="M39.2 21.5c.1 10-9 17-18.3 17.5C10 39.5 3.2 31 3 22.4 2.7 11 10.5 3 20.2 3c11 0 18.9 8 19 18.5Z"/>
+        <path stroke="#399ba9" stroke-width="1.8" stroke-linecap="round" d="M8 24q-2-12 9-16M35 19q2 12-11 16"/>
+        <circle cx="19" cy="22" r="7.5" fill="#25ceea"/><circle cx="17" cy="20" r="3.5" fill="#b9fff9"/>
+        <circle cx="27" cy="12" r="2.7" fill="#69eef4"/><circle cx="30" cy="26" r="1.8" fill="#88faff"/><circle cx="12" cy="30" r="1.3" fill="#88faff"/>
+      </svg>Cell Explorer
+    </button>
+    <nav id="views" aria-label="Explore processes"></nav>
+    <div class="utilities">
+      <button id="help" data-icon="help" aria-label="About and controls" title="About and controls"></button>
+      <button id="full" data-icon="expand" aria-label="Full screen" title="Full screen"></button>
+    </div>
+  </header>
+  <div id="viewport">
+    <section class="scene-heading">
+      <div class="eyebrow"><i id="indicator"></i><span id="phase"></span></div>
+      <h1></h1>
+      <div id="variants"></div>
+    </section>
+    <div id="leaders"><svg id="lines" aria-hidden="true"></svg></div>
+    <div class="rail glass">
+      <button id="plus" data-icon="plus" title="Zoom in (+)" aria-label="Zoom in"></button>
+      <output id="magnification">1×</output>
+      <button id="minus" data-icon="minus" title="Zoom out (−)" aria-label="Zoom out"></button>
+      <hr>
+      <button id="reset" data-icon="reset" aria-label="Reset view" title="Reset view (R)"></button>
+    </div>
+    <aside id="details" class="glass" hidden></aside>
+    <section id="caption" class="glass" hidden></section>
+  </div>
+  <footer>
+    <div id="scale"></div>
+    <div class="timeline glass">
+      <button id="play"></button>
+      <div class="speed-wrap">
+        <button id="speed" aria-expanded="false" aria-label="Playback speed" title="Playback speed"></button>
+        <div id="rates" class="glass" hidden></div>
+      </div>
+      <i></i>
+      <label id="scrub"><input type="range" aria-label="Animation position" min="0" max="1000" step="1"></label>
+      <button id="labels" aria-pressed="true" title="Toggle labels (L)"><span>Labels</span><b></b></button>
+    </div>
+    <button id="index" class="glass" aria-expanded="false" data-icon="list"><span>Structures</span></button>
+  </footer>
+  <aside id="drawer" class="glass" hidden></aside>
+  <dialog id="info" class="glass" aria-label="About Cell Explorer"></dialog>
+  <div id="hint"></div>
+  <noscript>Enable JavaScript to observe this interactive model.</noscript>
+</main>
+</body>
+</html>

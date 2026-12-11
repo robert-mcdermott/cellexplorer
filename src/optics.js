@@ -192,29 +192,6 @@ export function direction(rand) {
   return new V(r*Math.cos(theta),y,r*Math.sin(theta));
 }
 
-export function filaments(root, paths, color, width, opacity) {
-  const coords = [], idx = [];
-  for(const path of paths) {
-    const base = coords.length/3;
-    const side = new V().crossVectors(path[0],new V(.4,.73,.53)).normalize();
-    path.forEach((p,i) => {
-      const r = width*(1.1-i/path.length);
-      for(const s of [-1,1]) coords.push(...p.clone().addScaledVector(side,r).toArray());
-      if(i) {
-        const k = base+2*i;
-        idx.push(k-2,k,k-1,k,k+1,k-1);
-      }
-    });
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position',new T.BufferAttribute(new Float32Array(coords),3));
-  g.setIndex(idx);
-  const m = new T.MeshBasicMaterial({color, transparent:true, opacity, depthWrite:false,
-    blending:T.AdditiveBlending,side:T.DoubleSide});
-  const lines = new T.Mesh(g,m);
-  lines.renderOrder = 4;
-  root.add(lines);
-}
 
 export function spheres(items, detail=12) {
   const geometry = new T.SphereGeometry(1,detail,Math.max(6, Math.ceil(detail*.72)));

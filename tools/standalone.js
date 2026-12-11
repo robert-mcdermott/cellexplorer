@@ -11,7 +11,6 @@ const [template, styles, license, bundle] = await Promise.all([
 
 const script=bundle.outputFiles[0].text.replaceAll(/<\/script/gi,'<\\/script');
 const html=template
-  .replace('./assets/title.svg',title)
   .replace('<link rel="stylesheet" href="./src/style.css">',()=>`<style>${styles}</style>`)
   .replace('<script type="module" src="./src/main.js"></script>','')
   .replace('</body>',()=>`<!-- Three.js\n${license} -->\n<script>${script}</script>\n</body>`);

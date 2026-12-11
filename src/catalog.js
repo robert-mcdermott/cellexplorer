@@ -1,0 +1,23 @@
+// Each entry has a name, accent, observation and optional related view.
+export const catalog={
+  membrane:['Cell membrane','#56ecf7','A flexible double layer of lipids separates the cell from its environment. Embedded proteins control what crosses. Vesicles can merge with the membrane to release cargo.','transport'],
+  nucleus:['Nucleus','#cd96ff','A double membrane encloses most of the cell’s DNA. Inside, proteins read genes and make RNA. When the cell enters S phase, other proteins copy the DNA.','replication'],
+  nucleolus:['Nucleolus','#ff80b8','This dense region has no surrounding membrane. Here the cell makes and processes most ribosomal RNA, then combines it with proteins to assemble ribosomal subunits.','translation'],
+  chromatin:['Chromatin','#e791ff','DNA winds around histone proteins and folds into chromatin. Its organization helps control access to genes. During division, it condenses into compact chromosomes.','transcription'],
+  pores:['Nuclear pores','#edb6fd','Look for small rings on the nuclear envelope. These channels regulate traffic, including the export of processed messenger RNA and the import of proteins.','transcription'],
+  rough:['Rough ER','#73b1ff','Ribosomes dot the cytosolic face of the rough endoplasmic reticulum. Proteins destined for secretion can enter its lumen as they are made, fold there and travel on to the Golgi.','transport'],
+  smooth:['Smooth ER','#52ead7','These interconnected tubules are continuous with the rough ER. They make lipids, store calcium and help process certain chemicals.'],
+  golgi:['Golgi apparatus','#ffbe66','Proteins arrive from the ER at the cis face of this stack of flattened sacs. Enzymes modify their sugar chains. The trans side sorts cargo for delivery.','transport'],
+  mitochondrion:['Mitochondrion','#ff9762','The inner membrane folds into cristae. Across this membrane, a proton gradient powers ATP synthase. A mitochondrion also carries a small genome of its own.','energy'],
+  microtubules:['Microtubules','#43d6fa','Long tubes of tubulin radiate from the centrosome. Motor proteins use them as tracks to move cargo. During mitosis they form the spindle.','division'],
+  actin:['Actin cortex','#7bd9f5','A mesh of actin filaments under the cell membrane helps support the cell surface. During division, actin and myosin form a contractile ring that tightens between the daughters.','division'],
+  centrosome:['Centrosome','#ffdd79','Two centrioles sit at an angle inside a cloud of microtubule-organizing proteins. The centrosome duplicates before mitosis, helping establish the two spindle poles.','division'],
+  lysosome:['Lysosome','#abf781','Pumps maintain an acidic interior. Digestive enzymes break down material from outside the cell and worn-out cell components, returning smaller molecules for reuse.'],
+  peroxisome:['Peroxisome','#68f5be','Enzymes break down very long chain fatty acids here. Some reactions produce hydrogen peroxide, which another enzyme, catalase, helps remove.'],
+  endosome:['Endosome','#5dc6ff','Material brought in from the surface arrives in endosomes. Some cargo returns to the membrane. Other material moves toward lysosomes for digestion.'],
+  lipid:['Lipid droplet','#ffdc79','A single layer of phospholipids surrounds a core of neutral lipids. The cell can draw on this reserve for energy and membrane building blocks.'],
+  vesicle:['Transport vesicle','#ffbc6c','Membrane carriers move cargo between compartments. Follow the golden carriers as they leave the Golgi and travel toward the cell surface.','transport'],
+  cytosol:['Cytosol','#73e5ed','This crowded, water-rich fluid surrounds the organelles. Small molecules diffuse through it. Many reactions take place here, including the first stages of glucose breakdown.'],
+  ribosome:['Ribosomes','#8be6fc','Several ribosomes can translate one messenger RNA at the same time. Each reads groups of three RNA letters and links amino acids into a protein chain.','translation'],
+  proteasome:['Proteasome','#bb92ff','A molecular complex unfolds selected proteins, often marked with ubiquitin, and breaks them into short peptides. The cell can reuse the resulting amino acids.'],
+};

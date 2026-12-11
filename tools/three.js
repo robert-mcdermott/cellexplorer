@@ -5,6 +5,6 @@ export {
   InstancedMesh, Mesh, MeshBasicMaterial, MeshPhongMaterial, NormalBlending,
   Object3D, OrthographicCamera, PlaneGeometry, Points, RepeatWrapping,
   Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
-  Vector2, Vector3, WebGLRenderer, Quaternion, Raycaster, CatmullRomCurve3,
+  Euler, Vector2, Vector3, WebGLRenderer, Quaternion, Raycaster, CatmullRomCurve3,
   TubeGeometry, TorusGeometry, Matrix4, DynamicDrawUsage, IcosahedronGeometry,
 } from 'three';
