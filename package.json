@@ -1,0 +1,16 @@
+{
+  "name": "cell-explorer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "vendor": "esbuild tools/three.js --bundle --format=esm --minify --outfile=vendor/three.module.js && cp node_modules/three/LICENSE vendor/three.LICENSE.txt",
+    "test": "node --test",
+    "standalone": "node tools/standalone.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "three": "0.182.0"
+  }
+}
