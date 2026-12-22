@@ -1,10 +1,12 @@
 // Only bundle the renderer and primitives used by Cell Explorer.
 export {
-  AdditiveBlending, AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture,
-  Color, CylinderGeometry, DirectionalLight, DoubleSide, FrontSide, Group,
-  InstancedMesh, Mesh, MeshBasicMaterial, MeshPhongMaterial, NormalBlending,
-  Object3D, OrthographicCamera, PlaneGeometry, Points, RepeatWrapping,
-  Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace,
-  Euler, Vector2, Vector3, WebGLRenderer, Quaternion, Raycaster, CatmullRomCurve3,
-  TubeGeometry, TorusGeometry, Matrix4, DynamicDrawUsage, IcosahedronGeometry,
+  AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture,
+  CatmullRomCurve3, Color, CylinderGeometry, DepthTexture, DoubleSide,
+  DynamicDrawUsage, Euler, FloatType, FrontSide, Group, HalfFloatType,
+  IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearFilter,
+  Matrix4, Mesh, NearestFilter, NoBlending, NormalBlending, Object3D,
+  OrthographicCamera, PerspectiveCamera, PlaneGeometry, Points, Quaternion,
+  Raycaster, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Sphere,
+  TorusGeometry, TubeGeometry, UnsignedIntType, Vector2, Vector3, Vector4,
+  WebGLRenderer, WebGLRenderTarget,
 } from 'three';

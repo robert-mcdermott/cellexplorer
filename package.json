@@ -7,7 +7,8 @@
     "start": "node tools/serve.js",
     "vendor": "esbuild tools/three.js --bundle --format=esm --minify --outfile=vendor/three.module.js && cp node_modules/three/LICENSE vendor/three.LICENSE.txt",
     "test": "node --test",
-    "standalone": "node tools/standalone.js"
+    "standalone": "node tools/standalone.js",
+    "structures": "node tools/structures.js"
   },
   "devDependencies": {
     "esbuild": "0.27.3",

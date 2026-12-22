@@ -35,7 +35,7 @@
   document.querySelector('header').prepend(brand);
   const world=new World(document.querySelector('canvas'));
   world.px=2;
-  world.renderer.setPixelRatio(world.px);
+  world.sharpen();
   world.bg.material.uniforms.home.value=1;
   const cell=cellScene();
   world.layer.add(cell.root);

@@ -4,6 +4,8 @@ import {factories, modes, caption} from '../src/processes.js';
 import {divisionState, stages} from '../src/division.js';
 import {views, scenes} from '../src/ui.js';
 import {catalog} from '../src/catalog.js';
+import {structures} from '../src/about.js';
+import {shapes} from '../src/structures.js';
 import {dispose} from '../src/world.js';
 
 // The shared noise texture needs a canvas to receive pixel data. Everything
@@ -35,23 +37,29 @@ test('the navigation and structure links reach all the scenes',()=>{
 
 test('chromosome separation precedes envelope reassembly and cell separation',()=>{
   assert.deepEqual(stages.map(([start])=>divisionState(start).stage),stages);
-  const aligned=divisionState(.41);
+  const aligned=divisionState(.34);
   assert.equal(aligned.align,1);
+  assert.equal(aligned.condense,1);
   assert.equal(aligned.envelope,0);
   assert.equal(aligned.split,0);
-  assert.equal(divisionState(.61).reform,0);
-  assert.equal(divisionState(.70).split,1);
+  assert.equal(divisionState(.53).reform,0);
+  assert.equal(divisionState(.54).split,1);
   let previous=1;
-  for(let i=0;i<=100;i++){
+  const whole=divisionState(0).shape.volume;
+  for(let i=0;i<=84;i++){
     const s=divisionState(i/100);
-    assert.ok(s.neck<=previous&&s.neck>=0);
+    assert.ok(s.neck<=previous+1e-9&&s.neck>=0);
     if(s.neck===0)assert.equal(s.reform,1);
+    // Volume is shared out, never gained or lost, until the daughter grows.
+    assert.ok(Math.abs(s.radius**3*s.shape.volume-whole)<1e-9);
+    assert.equal(s.growth,0);
     previous=s.neck;
   }
-  const daughters=divisionState(.99);
+  const daughters=divisionState(.84);
   assert.equal(daughters.neck,0);
   assert.ok(daughters.separation>daughters.radius);
-  assert.ok(Math.abs(2*daughters.radius**3-1)<.003);
+  assert.ok(Math.abs(2*daughters.radius**3-1)<.01);
+  assert.equal(divisionState(.999).growth,1);
 });
 
 for(const [id,create] of Object.entries(factories)) {
@@ -97,18 +105,74 @@ for(const [id,create] of Object.entries(factories)) {
   });
 }
 
-test('chromosome pairs travel to opposite daughters',()=>{
+test('all 46 chromosomes divide equally between the daughters',()=>{
   const scene=factories.division();
-  const {node}=scene.parts.find(p=>p.key==='chromosomes');
-  scene.update(scene.duration*.41);
-  const chromatids=node.children.filter(c=>c.isGroup);
-  const kinetochores=node.children.find(c=>c.isInstancedMesh);
-  assert.equal(chromatids.length,12);
-  assert.equal(kinetochores.count,12);
-  for(const c of chromatids)assert.ok(Math.abs(c.position.x)<.03);
-  scene.update(scene.duration*.68);
-  for(const side of [-1,1]){
-    assert.equal(chromatids.filter(c=>c.position.x*side>.6).length,6);
+  const {centromeres}=scene.parts.find(p=>p.key==='chromosomes').node.userData;
+  assert.equal(centromeres.length,92);
+  scene.update(scene.duration*.34);
+  for(const c of centromeres)assert.ok(Math.abs(c.x)<.06);
+  scene.update(scene.duration*.55);
+  for(const side of [0,1]){
+    const set=centromeres.filter((_,i)=>i%2===side);
+    assert.equal(set.filter(c=>c.x*(side?1:-1)>.45).length,46);
   }
   dispose(scene.root);
 });
+
+test('every measured structure in use is credited',()=>{
+  const used=new Set(Object.values(shapes).map(s=>s.pdb));
+  assert.deepEqual(used,new Set(structures.map(([id])=>id)));
+});
+
+// A particle's random rhythm must come from where it rests. If the shader takes
+// it from a point that is already moving, the particle jumps on every frame.
+test('drifting particles keep one rhythm',()=>{
+  let checked=0;
+  for(const create of Object.values(factories)) {
+    const scene=create();
+    scene.root.traverse(({isPoints,material})=>{
+      if(!isPoints||!material.uniforms.drift?.value)return;
+      const seeds=[...material.vertexShader.matchAll(/=\s*vec3\((hash\(.*)\)\*6\.283/g)].map(m=>m[1]);
+      assert.ok(seeds.length);
+      for(const seed of seeds)assert.doesNotMatch(seed,/(?<!\w)p\.[xyz]/);
+      checked++;
+    });
+    dispose(scene.root);
+  }
+  assert.ok(checked>0);
+});
+
+// Compare what is visible just before and just after a loop restarts. Objects
+// may trade places, so each one is matched with its nearest counterpart.
+function visible(scene,t) {
+  scene.update(t);
+  scene.root.updateMatrixWorld(true);
+  const found=[],p=scene.root.position.clone();
+  scene.root.traverseVisible(node=>{
+    if(!node.isInstancedMesh)return;
+    const {array}=node.instanceMatrix,{elements:w}=node.matrixWorld;
+    node.geometry.boundingSphere||node.geometry.computeBoundingSphere();
+    for(let i=0;i<node.count;i++) {
+      const o=i*16,size=Math.hypot(array[o],array[o+1],array[o+2])*Math.hypot(w[0],w[1],w[2])*node.geometry.boundingSphere.radius;
+      p.fromArray(array,o+12).applyMatrix4(node.matrixWorld);
+      // Ignore specks and anything beyond the edge of a wide screen.
+      if(size>.006&&Math.abs(p.x)<4&&Math.abs(p.y)<3.5)found.push([p.x,p.y,p.z,size]);
+    }
+  });
+  return found;
+}
+for(const [id,create] of Object.entries(factories)) {
+  test(id+' repeats without a visible jump',()=>{
+    const scene=create(),frame=1/60;
+    const before=visible(scene,scene.duration-frame/2),after=visible(scene,scene.duration+frame/2);
+    const cells=new Map(),key=(x,y,z)=>Math.round(x*10)+','+Math.round(y*10)+','+Math.round(z*10);
+    for(const q of before){const k=key(...q);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(q)}
+    for(const [x,y,z,size] of after) {
+      let near=Infinity;
+      for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++)
+        for(const q of cells.get(key(x+i/10,y+j/10,z+k/10))||[])near=Math.min(near,Math.hypot(x-q[0],y-q[1],z-q[2]));
+      assert.ok(near<.05,`${id}: an object of size ${size.toFixed(3)} at ${[x,y,z].map(v=>v.toFixed(2))} moved ${near.toFixed(3)}`);
+    }
+    dispose(scene.root);
+  });
+}
