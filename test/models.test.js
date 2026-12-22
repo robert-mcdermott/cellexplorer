@@ -7,6 +7,8 @@ import {catalog} from '../src/catalog.js';
 import {structures} from '../src/about.js';
 import {shapes} from '../src/structures.js';
 import {dispose} from '../src/world.js';
+import {readFile} from 'node:fs/promises';
+import {stamp} from '../tools/stamp.js';
 
 // The shared noise texture needs a canvas to receive pixel data. Everything
 // else here uses the actual model geometry and animation code without a GPU.
@@ -117,6 +119,11 @@ test('all 46 chromosomes divide equally between the daughters',()=>{
     assert.equal(set.filter(c=>c.x*(side?1:-1)>.45).length,46);
   }
   dispose(scene.root);
+});
+
+test('index.html names the current version of every file',async()=>{
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  assert.ok(html===await stamp(html),'A file has changed since index.html was stamped. Run: npm run stamp');
 });
 
 test('every measured structure in use is credited',()=>{
