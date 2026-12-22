@@ -62,11 +62,14 @@ This is a conceptual model. It omits many intermediates and specialized cell fun
 The site can be hosted at a subpath. For GitHub Pages, serve the repository root on the branch containing this project, or extract the web archive into the directory served by Pages. Keep `index.html`, `.nojekyll`, `assets/`, `src/` and `vendor/` together. No production build service or backend is required.
 
 ```sh
+npm run stamp
 npm test
 npm ci
 npm run standalone
 git archive --format=zip --output=output/cell-explorer.zip HEAD -- .nojekyll index.html assets src vendor
 ```
+
+Run `npm run stamp` after changing any file in `src/` or `vendor/`, then commit `index.html` with it. It writes a version for each script and style sheet into `index.html`, so a browser never mixes saved files from an older release with new ones. `npm test` fails if a version is out of date.
 
 The archive uses the committed revision. Generated files in `output/` are ignored by Git. Run `npm run vendor` only to refresh the committed Three.js module after changing the version or exports. Three.js is distributed under the [MIT license](vendor/three.LICENSE.txt).
 
