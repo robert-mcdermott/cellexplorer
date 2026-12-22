@@ -1,22 +1,23 @@
-import {T,TAU,vec,group,film,glow,motes,randomStream,direction,organic,spheres,
-  tube,ring,tint,grid,bead,orb,Exhibit,molecule} from './art.js';
-import {surface,shell,rods} from './optics.js';
+import {T,TAU,vec,group,film,glow,motes,randomStream,direction,organic,spheres,rods,merge,carve,
+  tube,tubeGeometry,tint,grid,bead,orb,clamp,smooth,mix,Exhibit} from './art.js';
+import {surface,shell,noise,flow,swell,view} from './optics.js';
+import {complex,protein} from './protein.js';
 
 const purple=0xd178ff, cyan=0x4cf2ff;
+// Everything suspended in the cytoplasm rides one slow, shared current.
+const stream=[.0085,3.4,.34];
 
 export function boundary(detail=true) {
   const root=group(), rand=randomStream(156);
-  const skin=shell(0,false,organic(12,.73,detail?208:80));
+  const skin=shell(0,false,organic(12,.73,detail?208:80),swell);
   const gems=[],lights=[];
-  for(let i=0;i<(detail?17300:2500);i++) {
+  for(let i=0;i<(detail?15000:2500);i++) {
     const p=direction(rand), rad=surface(p,12,.73);
-    const r=rad*(.982+rand()*.026);
-    p.multiplyScalar(r);
-    gems.push([p,.002+rand()**5*.016,.04,.33+rand()*.45,.91,.47]);
-    if(i%5===0) lights.push(glow(p,.008+rand()**4*.043,cyan,.42*rand()));
+    p.multiplyScalar(rad*(.984+rand()*.022));
+    gems.push([p,.002+rand()**5*.013,.16,.56+rand()*.36,.94,.42]);
+    if(i%6===0) lights.push(glow(p,.008+rand()**4*.036,cyan,.36*rand()));
   }
-  lights.push(glow(vec(0,0,-.5),3.6,0x0089dd,.33));
-  root.add(skin,motes(gems,false),motes(lights));
+  root.add(skin,motes(gems,false,0,swell),motes(lights,true,0,swell));
   return root;
 }
 
@@ -26,64 +27,72 @@ export function nucleus(seed=13,detail=true) {
   const env=shell(1,true,organic(seed,.51,detail?128:48));
   env.material.transparent=true;
   env.material.depthWrite=false;
-  env.material.uniforms.opacity.value=.48;
-  const inner=new T.Mesh(organic(seed,.51,80),film(0x8e62ff,.3,.98,true));
+  env.material.uniforms.opacity.value=.40;
+  const inner=new T.Mesh(organic(seed,.51,80),film(0x7a4dff,.10,.62,true));
   inner.scale.setScalar(.958);
   inner.renderOrder=1;
+  const envelope=group(env,inner);
   const chromatin=group(), grains=[],sparkles=[];
   const nucleolus=group();
-  const core=new T.Mesh(organic(184,.94,60),tint(0xf03891,.38));
-  core.scale.setScalar(.315);
+  const core=new T.Mesh(organic(184,.94,60),tint(0xd8206f,.30));
+  core.scale.setScalar(.300);
   const beads=[];
-  for(let i=0;i<980;i++) {
-    const p=direction(rand).multiplyScalar(.32*(.41+rand()*.6));
-    beads.push([p,.018+rand()*.081,1,.21+rand()*.43,.46+rand()*.4,.87]);
+  for(let i=0;i<1100;i++) {
+    const p=direction(rand).multiplyScalar(.31*(.55+rand()*.5));
+    beads.push([p,.016+rand()*.055,1,.36+rand()*.34,.62+rand()*.3,.9]);
   }
   nucleolus.position.set(.23,.07,.43);
-  nucleolus.add(core,motes(beads,false),motes([glow(vec(0,0,.3),1.16,0xff457b,.67)]));
-  const threads=detail?23:8;
+  nucleolus.add(core,motes(beads,false),motes([glow(vec(0,0,.2),1.05,0xff3f86,.30)]));
+  // Each chromosome keeps to its own territory. Dense chromatin gathers at
+  // the envelope and around the nucleolus.
+  const threads=detail?30:10,fibers=[[],[],[],[]];
   for(let i=0;i<threads;i++) {
-    const points=[];
-    const a=direction(rand).multiplyScalar(.54);
-    for(let j=0;j<17;j++) {
-      a.addScaledVector(direction(rand),.39);
-      if(a.length()>.9) a.multiplyScalar(.84/a.length());
-      if(a.distanceTo(nucleolus.position)<.35)
-        a.sub(nucleolus.position).setLength(.39).add(nucleolus.position);
+    const home=direction(rand).multiplyScalar(.30+.44*rand()),points=[],a=home.clone();
+    for(let j=0;j<26;j++) {
+      a.addScaledVector(direction(rand),.25).lerp(home,.16);
+      if(a.length()>.90) a.setLength(.90-.03*rand());
+      if(a.distanceTo(nucleolus.position)<.335)
+        a.sub(nucleolus.position).setLength(.345).add(nucleolus.position);
       points.push(a.clone());
     }
-    const fiber=tube(points,.009+rand()*.009,[0xb540ff,0xff52c0,0x9641cd,0x7061ff][i%4],106);
-    chromatin.add(fiber);
-    for(let j=0;j<100;j++) {
-      const p=fiber.geometry.parameters.path.getPoint(j/100);
-      grains.push([p,.026+rand()*.04,.61+rand()*.38,.14+rand()*.4,.84,.85]);
-      if(j%3===0) sparkles.push(glow(p,.029+rand()*.085,0xf655ec,.77));
+    const geometry=tubeGeometry(points,.0095+rand()*.006,150,6);
+    const path=geometry.parameters.path;
+    for(let j=0;j<120;j++) {
+      const p=path.getPoint(j/120);
+      grains.push([p,.020+rand()*.026,.78+rand()*.22,.40+rand()*.3,.94,.80]);
+      if(j%5===0) sparkles.push(glow(p,.03+rand()*.06,i%2?0xff62d8:0x9d6bff,.42));
     }
+    fibers[i%4].push(geometry);
   }
-  chromatin.add(motes(grains,false),motes(sparkles));
+  fibers.forEach((parts,i)=>chromatin.add(new T.Mesh(merge(parts),
+    tint([0xa03cff,0xf23cae,0x7a35d8,0x5b56ff][i],.34))));
+  chromatin.add(motes(grains,false,.006),motes(sparkles,true,.006));
   const pores=group(),dots=[];
-  const count=detail?132:37;
+  const count=detail?210:50;
   for(let i=0;i<count;i++){
-    const p=direction(rand);
+    // An even spiral with a little disorder spreads the pores.
+    const y=1-2*(i+.5)/count,a=i*2.39996+rand()*.5,r=Math.sqrt(1-y*y);
+    const p=vec(r*Math.cos(a),y+rand()*.05,r*Math.sin(a)).normalize();
     const q=new T.Quaternion().setFromUnitVectors(vec(0,0,1),p);
-    const center=p.clone().multiplyScalar(surface(p,seed,.51)*1.005);
+    const center=p.clone().multiplyScalar(surface(p,seed,.51)*1.004);
     for(let j=0;j<8;j++) {
       const a=TAU*j/8;
-      dots.push([vec(.033*Math.cos(a),.033*Math.sin(a),0).applyQuaternion(q).add(center),
-        .013,j%2?0xe497ff:0x8e7bea]);
+      dots.push([vec(.028*Math.cos(a),.028*Math.sin(a),0).applyQuaternion(q).add(center),
+        .0105,j%2?0xf0b4ff:0xa08cff]);
     }
     pores.userData.pin??=center;
     if(center.z>.66&&center.y>.52) pores.userData.pin=center;
   }
-  pores.add(spheres(dots,7));
-  n.add(env,inner,nucleolus,chromatin,pores);
-  return {n,chromatin,nucleolus,pores,env};
+  pores.add(spheres(dots,7,{emission:.22}));
+  n.add(envelope,nucleolus,chromatin,pores);
+  return {n,chromatin,nucleolus,pores,env:envelope};
 }
 
 // The mitochondrial boundary is a curved capsule. Inner folds extend across
 // its width, alternately from each side, inside a translucent outer membrane.
-export function mitochondrialModel(seed=1) {
-  const rand=randomStream(seed*61);
+// All layers share one bend, so the organelle flexes as a single body.
+export function mitochondrialModel(seed=1,flex={value:new T.Vector4(.034,3.1,.9,seed*1.7)},pinch) {
+  const rand=randomStream(seed*61),opts={flex,pinch};
   function center(x) {
     return vec(x,.21*(x*x-.5)+.047*Math.sin(4*x+seed),.044*Math.cos(x*3+seed));
   }
@@ -92,91 +101,148 @@ export function mitochondrialModel(seed=1) {
     const x=s*2-1,r=breadth(x);
     return center(x).add(vec(0,Math.cos(TAU*t)*r,Math.sin(TAU*t)*r*.94));
   });
-  const outer=new T.Mesh(wall,film(0xff6040,.24,.87,true));
-  const inner=new T.Mesh(wall,film(0xffb342,.18,.84,true));
+  const outer=new T.Mesh(wall,film(0xff7038,.09,.74,true,opts));
+  const inner=new T.Mesh(wall,film(0xffa233,.07,.62,true,opts));
   inner.scale.set(.97,.92,.89);
-  const dark=new T.Mesh(wall,tint(0x982637,.22));
+  const dark=new T.Mesh(wall,tint(0x64161c,.10,opts));
   dark.scale.set(.953,.88,.87);
   // The grid winds inward. Show the far wall through the window.
-
-  const root=group(outer,inner,dark), particles=[],lines=[];
-  for(let k=0;k<9;k++) {
-    const x=-.814+k*.201, sign=k%2===0?-1:1;
-    const depth=.86+rand()*.42;
-    function fold(u,v) {
-      const a=x+.05*Math.cos(u*Math.PI)+v*.03+.063*Math.sin(v*5.6+k);
-      const r=breadth(a)*.79;
+  const root=group(outer,inner,dark), particles=[],lines=[],folds=[],rims=[];
+  for(let k=0;k<11;k++) {
+    const x=-.83+k*.166, sign=k%2===0?-1:1;
+    const depth=.96+rand()*.40;
+    function fold(u,v,side=0) {
+      const a=x+.045*Math.cos(u*Math.PI)+v*.03+.055*Math.sin(v*5.6+k)+side*.017*(1-.4*v);
+      const r=breadth(a)*.80;
       const y=sign*r*(.97-depth*v);
-      const z=Math.sin(Math.PI*u)*r*.93*Math.sqrt(Math.max(0,1-(y/r)**2));
+      const z=Math.sin(Math.PI*(u-.5))*r*.93*Math.sqrt(Math.max(0,1-(y/r)**2));
       return center(a).add(vec(0,y,z));
     }
-    root.add(new T.Mesh(grid(10,14,fold),tint(0xff6226,.25,{side:T.DoubleSide})));
-    const edge=Array.from({length:14},(_,j)=>fold(.5,j/13));
-    root.add(tube(edge,.028,0xffc04a,17));
-    for(const p of edge) lines.push(glow(p,.17,0xff7d24,.46));
+    // A crista is a flat pocket: two membranes joined by a rounded rim.
+    for(const side of [-1,1])folds.push(grid(10,14,(u,v)=>fold(u,v,side)));
+    const edge=Array.from({length:11},(_,j)=>fold(j/10,1));
+    rims.push(tubeGeometry(edge,.021,14,6));
+    for(let j=0;j<12;j++) lines.push(glow(fold(rand(),rand()),.13,0xff7a1c,.30));
   }
-  for(let j=0;j<480;j++) {
+  root.add(new T.Mesh(merge(folds),tint(0xf0682a,.12,{...opts,side:T.DoubleSide})),
+    new T.Mesh(merge(rims),tint(0xffb040,.24,opts)));
+  for(let j=0;j<420;j++) {
     const x=rand()*1.94-.97, a=TAU*rand();
     const p=center(x).add(vec(0,Math.sin(a),Math.cos(a)).multiplyScalar(breadth(x)*.99));
-    particles.push([p,.015+rand()*.048,1,.4+rand()*.4,.16,.68]);
+    particles.push([p,.012+rand()*.030,1,.62+rand()*.3,.36,.55]);
   }
-  root.add(motes(particles,false),motes(lines));
+  for(const points of [motes(particles,false),motes(lines)]) {
+    points.material.defines.USE_FLEX='';
+    points.material.uniforms.bend=flex;
+    if(pinch)points.material.uniforms.pinch=pinch;
+    root.add(points);
+  }
   return root;
 }
 
-export function stack(golgi,seed=2) {
-  const sheets=group(), rand=randomStream(seed), ribos=[];
-  const count=golgi?6:5;
+const solids=new Map();
+const once=(key,make)=>{
+  if(!solids.has(key)) {
+    const g=make();
+    g.userData.keep=true;
+    solids.set(key,g);
+  }
+  return solids.get(key);
+};
+function scatter(geometry,count,rand,lift=0) {
+  const p=geometry.attributes.position.array,n=geometry.attributes.normal.array,list=[];
   for(let i=0;i<count;i++) {
-    const shade=golgi?[0xff794d,0xff9153,0xffa04d,0xffaf50,0xffc366,0xffdf85][i]:
-      [0x5a51d7,0x4d6fea,0x4e83f4,0x4c9bff,0x64c2fc][i];
-    function sheet(s,t) {
-      const u=(s-.5)*2, a=t*TAU;
-      const curve=golgi?u*1.14:u*(1.24-i*.065);
-      const radius=golgi?1-i*.113:1.4-i*.103;
-      const edge=Math.pow(Math.abs(u),9);
-      const z=Math.sin(a)*(.255+randShape(u)*.043)*(1-edge*.92);
-      const w=(.032+edge*.044)*Math.cos(a);
-      const ripple=.038*Math.sin(u*6.4+z*7+i*.67)+.015*Math.cos(13*u+i+z*6);
-      const r=radius+w+ripple;
-      return vec(r*Math.sin(curve),r*Math.cos(curve)-(golgi?.63:1.01),z+.092*i+.042*Math.sin(8*u+i*.6));
-    }
-    function randShape(u) {return Math.sin(5*u+i+seed);}
-    const geo=grid(66,16,sheet);
-    sheets.add(new T.Mesh(geo,tint(shade,.16,{side:T.DoubleSide})));
-    const lip=Array.from({length:51},(_,j)=>sheet(j/50,.25));
-    sheets.add(tube(lip,.022,golgi?0xffcb71:0x76ceff,70));
-    if(!golgi) for(let k=0;k<105;k++){
-      const p=sheet(rand(),rand()*.48);p.z+=.013;
-      ribos.push([p,.013+rand()*.021,k%3?0x9ce3ff:0x4aa8e8]);
-    }
+    const k=3*Math.floor(rand()*p.length/3);
+    list.push(vec(p[k]+n[k]*lift,p[k+1]+n[k+1]*lift,p[k+2]+n[k+2]*lift));
   }
-  if(ribos.length) sheets.add(spheres(ribos,7));
-  else {
-    const buds=[];
-    for(let k=0;k<24;k++) {
-      const s=k%2?1:-1;
-      buds.push([vec(s*(.58+rand()*.45),-.26+rand()*.32,rand()*.46),.024+rand()*.053,0xffba65]);
-    }
-    sheets.add(spheres(buds));
-  }
-  return sheets;
+  return list;
 }
 
+// Curved, flattened sacs. Edges swell and break into windows where carriers
+// bud. The cis face (index 0) bulges toward the ER at negative x.
+const golgiTones=[[.98,.46,.50],[1,.55,.44],[1.02,.66,.42],[1.04,.80,.46],[1.06,.98,.54],[1.1,1.14,.66]];
+export function golgiStack() {
+  const gap=.165,rims=[.96,1.06,1.04,.98,.88,.72];
+  const g=once('golgi',()=>carve([-.30,-1.3,-.95],[1.55,1.3,.95],.031,(x,y,z)=>{
+    const warp=.05*noise(y*1.7+3,z*1.7,2)+.022*noise(y*5,z*5,7);
+    const rho=Math.hypot(y,z*1.42),a=Math.atan2(z,y),level=(x-warp-.34*rho*rho)/gap;
+    const i=Math.max(0,Math.min(5,Math.round(level)));
+    const edge=rims[i]*(1+.10*Math.sin(a*3+i)+.07*Math.sin(a*7+i*2.4));
+    const rim=smooth((rho-edge+.24)/.2);
+    let f=.030+.026*rim-Math.abs(level-i)*gap;
+    f=Math.min(f,(edge-rho)*.8);
+    const window=noise(y*5.4+i*3,z*5.4,i*2.2+9);
+    return Math.min(f,(.42+.5*(1-rim)-window)*.12);
+  },(x,y,z)=>{
+    const rho=Math.hypot(y,z*1.42);
+    const t=Math.max(0,Math.min(4.99,(x-.34*rho*rho)/gap)),k=Math.floor(t);
+    return golgiTones[k].map((v,c)=>mix(v,golgiTones[k+1][c],t-k));
+  },.05));
+  return new T.Mesh(g,tint(0xf59a3c,.08,{shade:true}));
+}
+
+// The rough ER is one continuous sheet. It leaves the nuclear envelope and
+// winds outward in a shallow spiral, so its layers connect without seams.
+const home=vec(-.096,.053,.075),nuclear=.366;
+function roughGeometry() {
+  return once('rough',()=>carve([-.70,-.56,-.42],[.44,.66,.50],.0088,(x,y,z)=>{
+    const a=x-home.x,b=y-home.y,c=z-home.z,r=Math.hypot(a,b,c);
+    if(r<.36||r>.60)return -.02;
+    const phi=(Math.atan2(b,a)/TAU+1.06)%1,pitch=.0405;
+    const turn=(r-nuclear*1.035)/pitch-phi,k=Math.max(0,Math.round(turn)),level=k+phi;
+    const left=.5+.5*Math.cos((phi-.50)*TAU);
+    const most=.55+3.8*smooth(left*1.25-.05)+.6*noise(a*4+9,b*4,c*4);
+    const front=.50-.085*level+.16*noise(b*6,a*6,5)-c/r,back=c/r+.86;
+    const window=.52-noise(a*15,b*15,c*15)-.5*smooth((level-most+1.1)/1.1);
+    const edge=Math.min((most-level)*.03,front*.10,back*.10,window*.05+.004);
+    return Math.min(.0098-Math.abs(turn-k)*pitch,edge);
+  },(x,y,z)=>{
+    const r=Math.hypot(x-home.x,y-home.y,z-home.z),k=clamp((r-.38)/.17);
+    return [mix(1.15,.62,k),mix(.72,1.18,k),mix(1.08,1.02,k)];
+  },.018));
+}
+// A smaller patch of the same architecture for the secretory pathway view.
+export function reticulum() {
+  const g=once('reticulum',()=>carve([-.75,-1.35,-.7],[.95,1.35,.7],.031,(x,y,z)=>{
+    const bend=.30*y*y+.06*noise(y*2.4,z*2.4,3),gap=.27;
+    const level=(x+bend+.35)/gap+z*.42,i=Math.max(0,Math.min(3,Math.round(level)));
+    const edge=1.20-.07*i+.12*noise(z*3,i*2.2,4);
+    const window=.50-noise(y*5+i*4,z*5,i*3.3);
+    return Math.min(.052-Math.abs(level-i)*gap,(edge-Math.abs(y))*.5,(.58-Math.abs(z)+.06*noise(y*4,i,8))*.5,window*.17+.02);
+  },(x)=>[mix(.80,.60,clamp(x+.5)),mix(.70,1.10,clamp(x+.5)),1.12],.06));
+  const rand=randomStream(91),root=group(new T.Mesh(g,tint(0x4f7dff,.10,{shade:true})));
+  root.add(spheres(scatter(g,620,rand,.026).map((p,i)=>[p,.027,i%3?0xb5e8ff:0x7fbcf0]),7,{emission:.12}));
+  return root;
+}
+
+// Tubules meet at three-way junctions and spread through the cytoplasm.
 function tubules() {
-  const g=group(), rand=randomStream(380);
-  const mat=tint(0x16c7c9,.18);
-  const nodes=[];
-  for(let i=0;i<6;i++) {
-    const row=[];
-    for(let j=0;j<8;j++) {
-      row.push(vec(-.184+.053*j+rand()*.028,i*.034-.107+rand()*.016+.055*Math.cos(j*.61),rand()*.096));
-    }
-    nodes.push(row);
-    g.add(tube(row,.011,mat,46));
-    if(i) for(let j=0;j<8;j+=2) g.add(tube([row[j],nodes[i-1][j+1]],.011,mat,6));
+  const rand=randomStream(380),nodes=[];
+  while(nodes.length<210) {
+    const p=direction(rand).multiplyScalar(.42+.44*Math.sqrt(rand()));
+    p.z*=.8;
+    const d=p.distanceTo(home);
+    if(d<.44||p.length()>.87)continue;
+    // The network is densest at the lower left, where the sheet ends.
+    if(p.x*.5+p.y*.8>.05+rand()*.75||p.z>.5||nodes.some(q=>q.distanceTo(p)<.080))continue;
+    nodes.push(p);
   }
-  return g;
+  const parts=[],joints=[],links=new Set();
+  nodes.forEach((p,i)=>{
+    nodes.map((q,j)=>[q.distanceTo(p),j]).sort((a,b)=>a[0]-b[0]).slice(1,4).forEach(([d,j])=>{
+      const id=Math.min(i,j)+'-'+Math.max(i,j);
+      if(links.has(id)||d>.23)return;
+      links.add(id);
+      const q=nodes[j],mid=p.clone().lerp(q,.5);
+      if(mid.distanceTo(home)<.40)return;
+      const a=p.clone().lerp(q,.3).addScaledVector(direction(rand),d*.16);
+      const b=p.clone().lerp(q,.7).addScaledVector(direction(rand),d*.16);
+      parts.push(tubeGeometry([p,a,b,q],.0046,14,6));
+    });
+    joints.push([p,.0066,0xffffff]);
+  });
+  const material=()=>tint(0x1b9c98,.08,{stream});
+  return group(new T.Mesh(merge(parts),material()),spheres(joints,7,{material:material()}));
 }
 
 function centrosome() {
@@ -187,51 +253,142 @@ function centrosome() {
       const a=TAU*j/9;
       for(let k=0;k<3;k++) {
         const p=vec(.031*Math.cos(a)+k*.006*Math.cos(a+.73),-.065,.031*Math.sin(a)+k*.006*Math.sin(a+.73));
-        parts.push([p,p.clone().add(vec(0,.13,0)),.0043,k?0xffb742:0xffef84]);
-        rings.push([p,.005,0xffce82]);
+        parts.push([p,p.clone().add(vec(0,.13,0)),.0043,k?0xf59a2a:0xffd45e]);
+        rings.push([p,.0046,0xffc768],[p.clone().add(vec(0,.13,0)),.0046,0xffc768]);
       }
     }
-    const barrel=group(rods(parts),spheres(rings,8));
+    const barrel=group(rods(parts,{emission:.12}),spheres(rings,8));
     barrel.position.x=i?.05:-.05;
     barrel.rotation.set(.52,i*.56,i*Math.PI/2+.3);
     root.add(barrel);
   }
+  const rand=randomStream(77);
+  root.add(motes(Array.from({length:130},()=>glow(direction(rand).multiplyScalar(.06+.07*rand()),.016+.02*rand(),0xffc45a,.30)),true,.006));
   return root;
 }
 
 export function sac(color,seed,full=true) {
   const rand=randomStream(seed);
-  const organelle=group(new T.Mesh(organic(seed,.36,30),film(color,.37,.91,true)));
+  const organelle=group(new T.Mesh(organic(seed,.36,30),film(color,.16,.86,true)));
   const contents=[];
   for(let i=0;i<(full?37:6);i++){
     const pos=direction(rand).multiplyScalar(.7*rand());
-    contents.push([pos,.078+rand()*(full?.184:.132),new T.Color(color).multiplyScalar(.42+rand())]);
+    contents.push([pos,.078+rand()*(full?.184:.132),new T.Color(color).multiplyScalar(.5+.7*rand())]);
   }
-  organelle.add(spheres(contents,8),motes([glow(vec(0,0,.84),1.24,color,.51)]));
+  organelle.add(spheres(contents,8,{jiggle:[.035,.8]}),motes([glow(vec(0,0,.3),1.5,color,.22)]));
   return organelle;
 }
 
+// Microtubules grow steadily at the outer end, then shrink back quickly.
+// Bright caps mark ends that are growing, as end-binding proteins do in live
+// cells. Growth is computed on the GPU from each filament's own clock.
+function trackMaterial() {
+  return new T.ShaderMaterial({
+    uniforms:{time:view.time,haze:view.haze,depth:view.depth,fade:{value:1}},
+    vertexShader:`
+      attribute float strand;
+      uniform float time;
+      varying vec3 norm, eyeward;
+      varying vec2 along;
+      ${flowSource}
+      void main(){
+        vec4 mv = modelViewMatrix*vec4(flowing(position),1.);
+        norm = normalMatrix*normal; eyeward = -mv.xyz;
+        along = vec2(uv.x,strand);
+        gl_Position = projectionMatrix*mv;
+      }`,
+    fragmentShader:`
+      uniform float time, fade;
+      uniform vec3 haze, depth;
+      varying vec3 norm, eyeward;
+      varying vec2 along;
+      void main(){
+        float k = fract(along.y*.6180), period = 15.+9.*fract(along.y*.317);
+        float f = fract(time/period+k), tip = 1.02, growing = 0.;
+        if(mod(along.y,2.)>.5){
+          growing = smoothstep(0.,.04,f)*(1.-smoothstep(.74,.78,f));
+          tip = f<.78 ? mix(.46,.985,f/.78) : mix(.985,.46,smoothstep(.78,1.,f));
+        }
+        if(along.x>tip) discard;
+        float nv = abs(dot(normalize(norm),normalize(eyeward)));
+        float cap = growing*exp(-pow((tip-along.x)*34.,2.));
+        vec3 c = vec3(.035,.40,.58)*(.45+.85*nv)+vec3(.35,.8,.9)*pow(nv,14.)*.30;
+        c += vec3(.55,2.3,1.75)*cap;
+        float z = clamp((eyeward.z-depth.x)/depth.y,0.,1.);
+        c = mix(c,haze,1.-exp(-3.*z*z-1.*z));
+        float show = fade*smoothstep(depth.z*.06,depth.z*.34,eyeward.z);
+        if(show<.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=show) discard;
+        gl_FragColor = vec4(c,1.);
+      }`});
+}
+const [amp,freq,speed]=stream;
+const flowSource=`vec3 flowing(vec3 p){ float w=time*${speed}; return p+${amp}*vec3(
+  sin(p.y*${freq}+w)+.6*cos(p.z*${freq}*1.7-w*.73),
+  sin(p.z*${freq}+w*.89+1.7)+.6*cos(p.x*${freq}*1.6+w*.61),
+  sin(p.x*${freq}-w*.77+4.1)+.6*cos(p.y*${freq}*1.8+w*.53)); }`;
+
 function skeleton(e) {
   const rand=randomStream(358);
-  const hub=vec(.384,-.257,.247);
-  const tracks=group(), filaments=[],points=[];
-  for(let i=0;i<29;i++) {
-    const end=direction(rand).multiplyScalar(.94);
-    const mid=hub.clone().lerp(end,.58);
-    if(mid.length()<.5) mid.z+=mid.z<0?-.42:.42;
-    if(end.distanceTo(hub)<.25) continue;
-    const path=[hub,mid,end];
-    tracks.add(tube(path,.0026,tint(0x43dcf5,.35,{transparent:true,opacity:.6,depthWrite:false}),42));
-    if(i===3) tracks.userData.pin=mid;
-    if(i%3===0){
-      const motor=orb(.008,0x7ffff1);
-      const line=new T.CatmullRomCurve3(path);
-      tracks.add(motor);
-      e.animate(t=>motor.position.copy(line.getPoint((t*.144+i*.279)%1)));
-    }
+  const hub=vec(.395,-.175,.262);
+  const tracks=group(),lines=[],stable=[];
+  for(let i=0,made=0;made<46;i++) {
+    const end=direction(rand),mid=hub.clone().lerp(end,.55);
+    // Filaments pass around the nucleus, not through it.
+    const off=mid.clone().sub(home);
+    if(off.length()<.47)off.setLength(.47+.05*rand());
+    mid.copy(home).add(off);
+    end.multiplyScalar(surface(end,12,.73)*.955);
+    // Leave the view of the nucleus clear.
+    const front=mid.z>home.z&&Math.hypot(mid.x-home.x,mid.y-home.y)<.40;
+    if(end.distanceTo(hub)<.3||front)continue;
+    const quarter=hub.clone().lerp(mid,.5).addScaledVector(direction(rand),.025);
+    const o2=quarter.clone().sub(home);
+    if(o2.length()<.43)quarter.copy(home).add(o2.setLength(.43));
+    const geometry=tubeGeometry([hub,quarter,mid,end],.0024,54,6);
+    geometry.setAttribute('strand',new T.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(made),1));
+    if(made%2===0)stable.push(geometry.parameters.path.getSpacedPoints(64));
+    if(made===6)tracks.userData.pin=mid.clone();
+    lines.push(geometry);
+    made++;
   }
-  e.part('microtubules',tracks,tracks.userData.pin,1.45);
-  for(let i=0;i<100;i++) {
+  tracks.add(new T.Mesh(merge(lines),trackMaterial()));
+  e.part('microtubules',tracks,tracks.userData.pin,1.45).focus=vec();
+
+  // Motors haul cargo both ways with short pauses, as in live recordings.
+  const cargo=66,skins=new T.InstancedMesh(new T.IcosahedronGeometry(1,3),film(0xffffff,.30,.95,false,{power:1.2}),cargo);
+  const hearts=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),tint(0xffffff,.42),cargo);
+  const tones=[0xffb458,0x6ee7ff,0xb98cff,0x71f5c0,0xff8f7a],dummy=new T.Object3D();
+  const plans=Array.from({length:cargo},(_,i)=>{
+    const c=new T.Color(tones[i%5]);
+    skins.setColorAt(i,c);hearts.setColorAt(i,c);
+    return {path:stable[Math.floor(rand()*stable.length)],size:.0085+rand()*.0105,period:15+rand()*20,at:rand(),way:rand()<.6?1:-1,wait:.5+rand()*.45};
+  });
+  skins.frustumCulled=hearts.frustumCulled=false;
+  skins.userData.scenery=hearts.userData.scenery=true;
+  const traffic=group(hearts,skins);
+  traffic.userData.key='vesicle';
+  e.root.add(traffic);
+  const p=vec();
+  e.animate(t=>{
+    plans.forEach(({path,size,period,at,way,wait},i)=>{
+      const f=(t/period+at)%1;
+      const s=clamp(f-wait*Math.sin(f*TAU*4)/(TAU*4)),u=(way>0?s:1-s)*.93+.05;
+      const k=Math.min(63,Math.floor(u*64));
+      p.lerpVectors(path[k],path[k+1],u*64-k);
+      const q=flow(p,stream,t);
+      q.x+=.006*Math.sin(t*2.1+i);q.y+=.006*Math.cos(t*1.7+i*2)+size*.9;
+      dummy.position.copy(q);
+      const scale=size*smooth(Math.min(f,1-f)*14);
+      dummy.scale.setScalar(Math.max(1e-5,scale));dummy.updateMatrix();
+      skins.setMatrixAt(i,dummy.matrix);
+      dummy.scale.multiplyScalar(.56);dummy.updateMatrix();
+      hearts.setMatrixAt(i,dummy.matrix);
+    });
+    skins.instanceMatrix.needsUpdate=hearts.instanceMatrix.needsUpdate=true;
+  });
+
+  const cortex=[],points=[];
+  for(let i=0;i<150;i++) {
     const from=direction(rand), to=direction(rand);
     if(from.dot(to)<-.45) continue;
     const pts=[];
@@ -239,33 +396,37 @@ function skeleton(e) {
       const p=from.clone().lerp(to,j/22).normalize();
       p.multiplyScalar(surface(p,12,.73)*.957);
       pts.push(p);
-      if(j%2===0) points.push(glow(p,.011,0x4de7fa,.42));
+      if(j%2===0) points.push(glow(p,.011,0x4de7fa,.36));
     }
-    filaments.push(tube(pts,.00166,tint(0x25c8ec,.16,{transparent:true,opacity:.38,depthWrite:false}),28));
+    cortex.push(tubeGeometry(pts,.0015,28,5));
   }
-  const actin=group(...filaments,motes(points));
-  const scaffold=group();
-  for(let i=0;i<16;i++){
-    const a=i/16*TAU;
-    const path=Array.from({length:12},(_,j)=>{
-      const r=.423+j*.029;
-      const angle=a+.11*Math.sin(j*.6)+j*.079;
-      return vec(r*Math.cos(angle)-.08,r*Math.sin(angle),-.216+.168*Math.cos(i+j*.29));
-    });
-    scaffold.add(tube(path,.0029,tint(0x9981da,.22,{transparent:true,opacity:.39,depthWrite:false}),34));
+  const pin=cortex[0].parameters.path.getPoint(.53);
+  const actin=group(new T.Mesh(merge(cortex),tint(0x1fb6dd,.14,{transparent:true,opacity:.34,depthWrite:false,stream:swell})),
+    motes(points,true,0,swell));
+  const cage=[];
+  for(let i=0;i<26;i++){
+    const a=i/26*TAU;
+    cage.push(tubeGeometry(Array.from({length:12},(_,j)=>{
+      const r=.423+j*.031;
+      const angle=a+.13*Math.sin(j*.6+i)+j*.079;
+      return vec(r*Math.cos(angle)-.08,r*Math.sin(angle),-.236+.20*Math.cos(i*1.7+j*.29));
+    }),.0027,34,5));
   }
+  const scaffold=group(new T.Mesh(merge(cage),tint(0x8a6fe0,.18,{transparent:true,opacity:.5,depthWrite:false,stream})));
   e.part('intermediate',scaffold,vec(-.19,.46,-.23),1.28);
-  e.part('actin',actin,filaments[0].geometry.parameters.path.getPoint(.53),1.6);
+  e.part('actin',actin,pin,1.6);
   e.part('centrosome',centrosome(),vec(),5,1,.06).position.copy(hub);
+  e.animate(t=>e.parts.find(p=>p.key==='centrosome').node.position.copy(flow(hub,stream,t)));
 }
 
 export function cellScene() {
   const e=new Exhibit('cell',36);
+  e.nm=10000;e.drift=.15;
   const rand=randomStream(384);
   e.part('membrane',boundary(),vec(-.55,.78,.257),1.16,-1,-.025);
   const {n,nucleolus,chromatin,pores,env}=nucleus();
-  n.position.set(-.096,.053,.075);
-  n.scale.setScalar(.366);
+  n.position.copy(home);
+  n.scale.setScalar(nuclear);
   e.part('nucleus',n,vec(-.55,.22,.7),2.13,-1,-.02);
   e.part('nucleolus',nucleolus,vec(),5.32,1,.035);
   e.part('chromatin',chromatin,vec(-.34,-.48,.19),2.37);
@@ -281,153 +442,211 @@ export function cellScene() {
     gate.clone().addScaledVector(normal,.085),
     gate.clone().addScaledVector(normal,.35).add(vec(-.19,.07,.03))
   ]);
+  const half=complex(['large','largeRNA'],2.4),low=complex(['small','smallRNA'],2.4);
+  const lump=(parts,color,size,emission=.2)=>{
+    const g=group(...Object.values(parts).map((s,i)=>protein(s,i?color[1]:color[0],{emission})));
+    g.scale.setScalar(size/125);
+    return group(g);
+  };
   const cargo=group();
   cargo.userData.key='pores';
   n.add(cargo);
-  for(let i=0;i<3;i++) {
-    const subunit=molecule(0x5dffe1,172+i,23);
-    subunit.add(motes([glow(vec(),5,0x54faff,.98)]));
+  for(let i=0;i<4;i++) {
+    const subunit=lump(i%2?low:half,[0x46ffd9,0x28c8d8],1,.5);
+    subunit.add(motes([glow(vec(),5,0x54faff,.62)]));
     cargo.add(subunit);
     e.animate(t=>{
-      const f=(t/7+i/3)%1;
+      const f=(t/9+i/4)%1;
       subunit.position.copy(exportPath.getPointAt(f));
-      subunit.scale.setScalar(.02*Math.min(1,Math.sin(f*Math.PI)*5));
-      subunit.rotation.y=t*1.36+i;
+      subunit.scale.setScalar(.022*smooth(Math.sin(f*Math.PI)*3.4));
+      subunit.rotation.set(t*.5,t*.9+i,0);
     });
   }
-  e.inspect=key=>{
-    const internal=['nucleolus','chromatin','pores'].includes(key);
-    chromatin.visible=!internal||key==='chromatin';
-    pores.visible=key!=='chromatin';
-    nucleolus.visible=key!=='chromatin';
-    cargo.visible=key!=='chromatin';
-    env.material.uniforms.opacity.value=internal?.14:.48;
+  // Inside the nucleus, inspected structures come forward and others recede.
+  e.nested=[env,nucleolus,chromatin,pores,cargo];
+  e.layer=(node,key)=>{
+    if(!key||key==='cytosol')return 1;
+    if(!['nucleus','nucleolus','chromatin','pores'].includes(key))return 0;
+    if(node===env)return key==='nucleus'?1:.45;
+    return key==='nucleus'||node===chromatin===(key==='chromatin')?1:0;
   };
-  const rough=stack(false);
-  rough.scale.setScalar(.365);
-  rough.position.set(-.302,.262,.018);
-  rough.rotation.set(.12,.12,.73);
-  e.part('rough',rough,vec(-.023,.384,.031),1.95,-1,-.045);
-  const otherER=stack(false,7);
-  otherER.rotation.set(-.3,.09,3.53);
-  otherER.scale.setScalar(.342);
-  otherER.position.set(.012,-.219,-.103);
-  otherER.userData.key='rough';
-  e.root.add(otherER);
-  const smooth=tubules();
-  smooth.position.set(-.457,-.414,.06);
-  smooth.rotation.set(-.15,.2,.67);
-  e.part('smooth',smooth,vec(0,0,.036),3.15,-1,.108);
-  const golgi=stack(true);
-  golgi.scale.setScalar(.253);
-  golgi.rotation.set(-.32,.13,-1.17);
-  golgi.position.set(.472,.207,.12);
-  e.part('golgi',golgi,vec(0,.11,.31),3.45,1,-.157);
-  e.animate(t=>{golgi.rotation.x=-.32+.065*Math.sin(.59*t);rough.rotation.x=.065+Math.cos(t*.45)*.044;});
+  const rough=group(new T.Mesh(roughGeometry(),tint(0x5585f7,.08,{shade:true,stream})));
+  const dots=scatter(roughGeometry(),2000,rand,.0045).map((p,i)=>[p,.0036+.0012*rand(),i%3?0x86c8f2:0x4f8fd0]);
+  // The outer nuclear membrane carries ribosomes too.
+  for(let i=0;i<360;i++) {
+    const p=direction(rand);
+    dots.push([p.multiplyScalar(nuclear*(surface(p,13,.51)+.010)).add(home),.0034,0x86bdf0]);
+  }
+  rough.add(spheres(dots,5,{emission:.12,stream}));
+  e.part('rough',rough,vec(-.46,.30,.10),1.95,-1,-.045).focus=home.clone();
+  const mesh=tubules();
+  e.part('smooth',mesh,vec(-.42,-.52,.10),1.75,-1,.108).focus=vec(-.2,-.32,0);
+
+  const golgi=group(golgiStack());
+  golgi.scale.setScalar(.205);
+  golgi.rotation.set(.12,-.24,.40);
+  golgi.position.set(.405,.225,.135);
+  e.part('golgi',golgi,vec(.3,.35,.5),3.0,1,-.157).focus=vec(.45,0,0);
+  const buds=Array.from({length:22},(_,i)=>{
+    const a=rand()*TAU,layer=Math.floor(rand()*6),r=.98-.05*layer;
+    const from=vec(.34*r*r+layer*.165,Math.cos(a)*r,Math.sin(a)*r*.66);
+    const b=bead(1,[0xffa85a,0xffc877,0xff8a63][i%3],.22,12);
+    golgi.add(b);
+    return {b,from,out:vec((layer-2)*.09,Math.cos(a)*.30,Math.sin(a)*.24),size:.034+rand()*.03,period:7+rand()*6,at:rand()};
+  });
+  e.animate(t=>buds.forEach(({b,from,out,size,period,at})=>{
+    const f=(t/period+at)%1;
+    b.position.copy(from).addScaledVector(out,smooth(f*1.1-.1));
+    b.scale.setScalar(Math.max(1e-4,size*smooth(f*4)*(1-smooth((f-.78)/.22))));
+  }));
+  e.animate(t=>{golgi.rotation.x=.12+.045*Math.sin(.41*t);golgi.position.copy(flow(vec(.405,.225,.135),stream,t))});
+
   const mitoPos=[
-    [.318,.617,.11,.226,-.32],[-.651,-.218,.37,.146,-1.02],[.582,-.447,.114,.188,.95],
-    [-.326,-.692,-.067,.147,-.19],[-.577,.462,.291,.14,.89],
-    [-.24,.57,-.526,.145,.16],[.076,-.518,.451,.151,-.3],
+    [.318,.625,.11,.212,-.32,1],[-.665,-.20,.35,.140,-1.02,1],[.592,-.447,.12,.176,.95,1],
+    [-.326,-.700,-.02,.144,-.19,1],[-.590,.470,.27,.135,.89,1.12],
+    [-.24,.60,-.50,.145,.16,1.3],[.086,-.560,.42,.140,-.3,1.1],[.70,.10,-.40,.15,1.35,1.4],
+    [-.66,.10,-.42,.14,1.2,1.3],[.30,-.60,-.48,.15,.5,1.35],[-.10,.755,.20,.105,.08,1.2],
+    [-.34,-.48,-.56,.13,-.7,1.3],[.62,.44,-.30,.13,-.9,1.2],
   ];
-  mitoPos.forEach(([x,y,z,s,r],i)=>{
-    const m=mitochondrialModel(i+2);
-    m.scale.setScalar(s);m.position.set(x,y,z);m.rotation.z=r;
+  const split={value:0};
+  mitoPos.forEach(([x,y,z,s,r,long],i)=>{
+    const flex={value:new T.Vector4(.036,2.6+rand(),.55+rand()*.35,i*2.1)};
+    const m=mitochondrialModel(i+2,flex,i===2?split:undefined);
+    m.scale.set(s*long,s,s);m.position.set(x,y,z);m.rotation.z=r;
     if(!i) e.part('mitochondrion',m,vec(0,.061,.28),4.28,1,-.078);
     else {m.userData.key='mitochondrion';e.root.add(m);}
-    const atp=orb(.041,0xffde43);
+    // Fresh ATP leaves for the cytosol.
+    const atp=orb(.034,0xffd84a);
     m.add(atp);
     e.animate(t=>{
-      m.position.y=y+.018*Math.sin(t*.61+i);m.position.x=x+.011*Math.cos(t*.47+i);
-      m.rotation.x=.25*Math.sin(t*.51+i);
-      m.rotation.y=.14*Math.sin(t*.39+i);
-      const f=(t*.63+i*.14)%1;
-      atp.position.set(.15*Math.cos(t),.11+.5*f,.23+.23*f);
-      atp.scale.setScalar(Math.sin(Math.PI*f));
+      const p=flow(vec(x,y,z),stream,t);
+      m.position.set(p.x+.012*Math.cos(t*.27+i),p.y+.015*Math.sin(t*.33+i*1.3),p.z);
+      m.rotation.set(.22*Math.sin(t*.31+i),.16*Math.sin(t*.23+i),r+.07*Math.sin(t*.19+i*2));
+      const f=(t*.31+i*.14)%1;
+      atp.position.set(.3*Math.cos(i*3+t*.2),.11+.62*f,.23+.3*f);
+      atp.scale.setScalar(Math.max(1e-4,Math.sin(Math.PI*f)));
     });
   });
+  // One mitochondrion divides, drifts as two and fuses again.
+  e.animate(t=>{const f=(t/26+.18)%1;split.value=smooth((f-.12)/.26)*(1-smooth((f-.62)/.24))});
+
   skeleton(e);
   const organelles=[
-    ['lysosome',0x93f554,-.684,.02,.33,.083,-1,.145],
-    ['peroxisome',0x36f7ba,.389,-.62,.16,.071,1,.074],
-    ['endosome',0x2cadef,.718,.136,.233,.082],
-    ['lipid',0xffc137,-.202,.692,.201,.071],
-    ['vesicle',0xf9a960,.323,.39,.27,.035],
+    ['lysosome',0x86f040,-.690,.035,.34,.078,-1,.145],
+    ['peroxisome',0x2df0a8,.395,-.635,.20,.062,1,.074],
+    ['endosome',0x249cf0,.722,.120,.243,.074],
+    ['lipid',0xffb52a,-.262,.705,.271,.060],
+    ['vesicle',0xf9a24a,.323,.44,.30,.033],
   ];
   organelles.forEach(([id,c,x,y,z,r,side,lift],i)=>{
-    const obj=id==='lipid'?bead(1,c,.3,28):sac(c,i+4);
+    const obj=id==='lipid'?bead(1,c,.16,28):sac(c,i+4);
     obj.scale.setScalar(r);obj.position.set(x,y,z);
     e.part(id,obj,vec(),Math.min(9,.49/r),side,lift);
     e.animate(t=>{
-      obj.rotation.y=t*.31;
-      obj.position.y=y+.013*Math.sin(t*.75+i*4);
+      obj.rotation.y=t*.24;
+      obj.position.copy(flow(vec(x,y,z),stream,t));
+      obj.position.y+=.011*Math.sin(t*.55+i*4);
     });
   });
+  const extras=[[-.12,-.80,.12,.045,0x86f040],[.52,.60,.24,.040,0x86f040],[-.52,-.62,.25,.042,0x2df0a8],
+    [.80,-.18,.16,.050,0x249cf0],[-.80,.24,.10,.038,0x249cf0],[.10,.80,-.16,.050,0x2df0a8]];
+  extras.forEach(([x,y,z,r,c],i)=>{
+    const obj=sac(c,i+31,i%2===0);
+    obj.scale.setScalar(r);
+    obj.userData.key=c===0x86f040?'lysosome':c===0x2df0a8?'peroxisome':'endosome';
+    e.root.add(obj);
+    e.animate(t=>{obj.position.copy(flow(vec(x,y,z),stream,t));obj.rotation.y=.2*t+i});
+  });
   const ribos=[],cloud=[],glints=[];
-  for(let i=0;i<4200;i++) {
+  for(let i=0;i<7600;i++) {
     const p=direction(rand).multiplyScalar(.413+.526*Math.sqrt(rand()));
     const k=rand();
-    cloud.push([p,.004+.021*rand()**4,.1,.28+k*.49,.45+k*.54,.32+k*.43]);
-    if(i%9===0) glints.push(glow(p,.02+rand()*.035,i%2?purple:cyan,rand()*.62));
-    if(i%19===0&&p.z<.42) ribos.push([p,.006+rand()*.007,0x9ddbfa]);
-    if(i%120===0&&Math.abs(p.z)<.61) {
-      const b=sac([0x22fadd,0xff933e,0x6ac0ff,0x9862fb][i/120%4],i+43,false);
-      b.position.copy(p);
-      b.scale.setScalar(.014+rand()*.031);
-      b.userData.key='vesicle';
-      e.root.add(b);
-      e.animate(t=>{b.position.y=p.y+Math.sin(.58*t+i)*.023;b.rotation.y=t*.42;});
-    }
+    if(p.distanceTo(home)<.39)continue;
+    cloud.push([p,.0036+.017*rand()**5,.22,.50+k*.40,.62+k*.36,.26+k*.38]);
+    if(i%11===0) glints.push(glow(p,.014+rand()*.026,i%2?purple:cyan,rand()*.46));
+    if(i%13===0&&p.z<.42) ribos.push([p,.0056+rand()*.004,0x8fd4fa]);
   }
-  const cytoplasm=group(motes(cloud,false,.014),motes(glints,true,.024));
+  const cytoplasm=group(motes(cloud,false,.011,stream),motes(glints,true,.022,stream));
   e.part('cytosol',cytoplasm,vec(.45,-.05,.32),1.25);
-  const free=group(spheres(ribos,7));
-  const chain=Array.from({length:21},(_,i)=>vec(.04+i*.012,-.704+Math.sin(i*.24)*.034,.37+Math.cos(i*.19)*.04));
-  const mrna=tube(chain,.004,0xff73ce,42);
+
+  // Several ribosomes follow one another along a message. The far end of the
+  // chain shows each growing protein.
+  const free=group(spheres(ribos,5,{jiggle:[.004,.9],stream}));
+  const chain=Array.from({length:25},(_,i)=>vec(.02+i*.012,-.735+Math.sin(i*.24)*.040,.40+Math.cos(i*.19)*.04));
+  const mrna=tube(chain,.0032,0xff73ce,64);
   free.add(mrna);
-  for(let j=0;j<4;j++){
-    const pair=group(bead(.023,0x71e1ff),bead(.016,0xcdbaff));
-    pair.children[1].position.y=-.027;
-    free.add(pair);
-    e.animate(t=>{pair.position.copy(mrna.geometry.parameters.path.getPoint((j*.25+t*.074)%1));pair.position.y+=.013;});
+  const body=complex(['large','largeRNA','small','smallRNA'],2.4),message=new T.CatmullRomCurve3(chain);
+  for(let j=0;j<5;j++){
+    const pair=group(protein(body.large,0x9a83ff),protein(body.largeRNA,0x6e6af0),protein(body.small,0x7fe3ff),protein(body.smallRNA,0x3aaee0));
+    pair.children.forEach(c=>c.geometry.userData.keep=true);
+    const holder=group(pair);
+    pair.scale.setScalar(1/125);
+    const tail=new T.Mesh(tubeGeometry(Array.from({length:14},(_,k)=>vec(.55*Math.sin(k*1.1),1.1+k*.22,.5*Math.cos(k*.9))),.09,50,6),tint(0xff9d6b,.2));
+    holder.add(tail);
+    free.add(holder);
+    e.animate(t=>{
+      const f=(t*.031+j/5)%1;
+      holder.position.copy(message.getPoint(f));
+      holder.scale.setScalar(.026*smooth(Math.min(f,1-f)*12)+1e-5);
+      holder.rotation.set(.3*Math.sin(j*2+t*.2),j*1.3,.2*Math.sin(t*.3+j));
+      tail.scale.set(f+.02,f+.02,f+.02);tail.position.y=.9*(1-f);
+    });
   }
-  e.part('ribosome',free,chain[10],4.41,1,.087);
+  e.part('ribosome',free,chain[12],4.41,1,.087);
   // One carrier follows a simplified secretory path to the surface. Separate
   // ER-to-Golgi carriers and outbound vesicles represent distinct compartments.
   const routes=[
-    [vec(.04,.404,.067),vec(.174,.398,.18),vec(.273,.285,.192),vec(.394,.233,.17)],
-    [vec(.542,.253,.163),vec(.67,.334,.22),vec(.763,.408,.16),vec(.858,.468,.127)],
-    [vec(.964,-.033,.039),vec(.841,.03,.12),vec(.746,.093,.195),vec(.718,.136,.23)]
+    [vec(.12,.405,.12),vec(.22,.400,.20),vec(.30,.330,.20),vec(.385,.255,.17)],
+    [vec(.575,.285,.10),vec(.69,.350,.20),vec(.79,.420,.17),vec(.865,.470,.14)],
+    [vec(.955,-.033,.09),vec(.86,.03,.16),vec(.79,.083,.215),vec(.735,.120,.24)]
   ];
   routes.forEach((pts,i)=>{
-    const line=new T.CatmullRomCurve3(pts);
-    const trail=[];
-    for(let j=0;j<2;j++){
-      const carrier=sac([0xf5b5ff,0xffc057,0x94ffff][i],j+12,false);
+    const line=new T.CatmullRomCurve3(pts),end=pts[3];
+    const flash=motes([glow(vec(),1,[0xb9a2ff,0xffd487,0x8ff6ff][i],.85)]);
+    e.root.add(flash);
+    const pulse=[];
+    for(let j=0;j<3;j++){
+      const carrier=sac([0xd9a5ff,0xffb547,0x7ff4ff][i],j+12,false);
       carrier.userData.key='vesicle';
       e.root.add(carrier);
+      pulse.push(j);
       e.animate(t=>{
-        const f=(t/(6.2+i)+j*.5+i*.26)%1;
-        carrier.position.copy(line.getPoint(f));
-        carrier.scale.setScalar(.026*Math.min(1,Math.sin(f*Math.PI)*4));
+        const f=(t/(9+i)+j/3+i*.26)%1;
+        carrier.position.copy(flow(line.getPoint(smooth(f)*.4+f*.6),stream,t));
+        carrier.scale.setScalar(.024*smooth(Math.min(f,1-f)*8)+1e-5);
       });
     }
-    for(let j=0;j<=24;j++) trail.push(glow(line.getPoint(j/24),.017,i===1?0xffcf74:cyan,.28));
-    e.root.add(motes(trail));
+    // A brief glow marks each membrane fusion.
+    e.animate(t=>{
+      const f=((t/(9+i)+i*.26)*3+.12)%1;
+      flash.position.copy(flow(i===2?pts[3]:end,stream,t));
+      flash.scale.setScalar(.02+.13*f);
+      flash.material.uniforms.gain.value=Math.max(0,smooth(f*9)*(1-f)**2.2);
+    });
   });
-  const degradation=group();
-  for(let j=0;j<4;j++) {
-    const slice=ring(.65,.25,j===0||j===3?0xb3baff:0x894be6);
-    slice.position.y=.42*(j-1.5);
-    slice.rotation.x=Math.PI/2;
-    degradation.add(slice);
-  }
-  const peptide=spheres(Array.from({length:12},(_,j)=>[vec(.16*Math.sin(j),j*.19,.07*Math.cos(j)),.14,0xffab52]));
-  degradation.add(peptide);
-  e.animate(t=>{peptide.position.y=1.14-t%3*.93});
-  degradation.position.set(-.29,-.406,.572);
-  degradation.scale.set(.032,.061,.032);
+  const machine=complex(['alphaNear','betaNear','betaFar','alphaFar','unfoldase','lid'],1.8);
+  const paint={alphaNear:0x6d74f0,betaNear:0xb060f2,betaFar:0xb060f2,alphaFar:0x6d74f0,unfoldase:0x2fc7b5,lid:0x59a0e8};
+  const complexBody=group(...Object.entries(machine).map(([k,g])=>protein(g,paint[k],{emission:.12})));
+  complexBody.scale.setScalar(1/170);
+  const degradation=group(complexBody);
+  const crumbs=spheres(Array.from({length:9},()=>[vec(),.05,0xffa24d]),8,{emission:.4}),dummy=new T.Object3D();
+  degradation.add(crumbs);
+  e.animate(t=>{
+    for(let k=0;k<9;k++) {
+      const f=(t/5+k/9)%1;
+      dummy.position.set(.95+f*1.2,.26*f*Math.sin(k*2.4),.26*f*Math.cos(k*1.9));
+      dummy.scale.setScalar(.06*Math.sin(f*Math.PI)+1e-5);dummy.updateMatrix();
+      crumbs.setMatrixAt(k,dummy.matrix);
+    }
+    crumbs.instanceMatrix.needsUpdate=true;
+  });
+  const post=vec(-.300,-.430,.560);
+  degradation.scale.setScalar(.040);
   e.part('proteasome',degradation,vec(),8);
-  e.animate(t=>degradation.rotation.y=t*.74);
-  e.animate(t=>{nucleolus.scale.setScalar(1+Math.sin(t*1.25)*.033);chromatin.rotation.y=.048*Math.sin(.28*t);});
+  e.animate(t=>{
+    degradation.position.copy(flow(post,stream,t));
+    degradation.rotation.set(t*.16,.5*Math.sin(t*.13),-.9+.2*Math.sin(t*.1));
+  });
+  e.animate(t=>{nucleolus.scale.setScalar(1+Math.sin(t*.7)*.022);chromatin.rotation.y=.05*Math.sin(.21*t)});
   return e;
 }

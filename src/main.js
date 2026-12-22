@@ -6,7 +6,7 @@ import {catalog} from './catalog.js';
 import {Lens} from './lens.js';
 
 const canvas=$('#microscope');
-if(!canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})){
+if(!canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'})){
   document.querySelector('main').innerHTML='<div class="unavailable"><h1>Cell Explorer</h1><p>This model needs WebGL 2. Enable graphics acceleration or open it in a browser with WebGL 2 support.</p></div>';
   throw new Error('WebGL 2 is unavailable');
 }
@@ -15,7 +15,7 @@ const lens=new Lens(world,focus);
 const scrub=$('#scrub input');
 let scrubbing=false, resumeOnClose=false;
 const short={transport:'Secretion',motor:'Motors',uptake:'Uptake',breakdown:'Breakdown'};
-const moments={chromosomes:.41,poles:.29,spindle:.43,daughter:.97,cleavage:.84,peptides:.65,ubiquitin:.21,unfolding:.28};
+const moments={chromosomes:.33,poles:.33,spindle:.33,daughter:.72,cleavage:.60,peptides:.30,ubiquitin:.30,unfolding:.42};
 function releaseHold(){
   if(resumeOnClose){playing=true;resumeOnClose=false;playback()}
 }
@@ -26,15 +26,66 @@ $('#help').onclick=()=>{closeMenus();$('#info').showModal()};
 $('#info').innerHTML=about;
 $('#info .close').onclick=()=>$('#info').close();
 $('#info').querySelectorAll('a').forEach(link=>{link.target='_blank';link.rel='noopener noreferrer'});
-let e, time=0, speed=1, playing=world.motion, previous=0;
+let e, time=0, speed=1, playing=world.motion, previous=performance.now();
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
 $('#views').innerHTML=views.map(([key,title,s])=>`<button data-view="${key}">${icon(s)}${title}</button>`).join('');
 
+// Which structure in the cell each process belongs to. Changing scale moves
+// the camera through that structure.
+const doorway={replication:'chromatin',transcription:'chromatin',translation:'ribosome',breakdown:'proteasome',
+  transport:'golgi',uptake:'membrane',motor:'microtubules',energy:'mitochondrion',division:null};
+let voyage=null;
+function travel(id) {
+  if(!factories[id])return;
+  if(!e||!world.motion||document.hidden)return load(id);
+  if(id===e.id&&!voyage){focus(null);return}
+  closeMenus();
+  $('#details').hidden=true;
+  document.body.classList.remove('focused');
+  $('#caption').hidden=true;
+  const inward=e.id==='cell'?1:id==='cell'?-1:0;
+  mark(id);
+  if(voyage&&!voyage.arrived){voyage.id=id;return}
+  if(inward>0)lens.aim=e.parts.find(p=>p.key===doorway[id])||null;
+  voyage={id,inward,from:e.id,clock:0,arrived:false};
+}
+const eased=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+function voyageFrame(dt) {
+  const v=voyage;
+  v.clock+=dt;
+  if(!v.arrived) {
+    const k=Math.min(1,v.clock/(v.inward?.92:.46));
+    lens.dive=v.inward>0?1+7*k**3.2:v.inward<0?1-.62*eased(k):1+.22*k*k;
+    v.rush=v.inward>0?k**2.6:v.inward<0?0:k*.18;
+    v.veil=eased((k-.52)/.48);
+    if(k<1)return;
+    const {from,inward}=v;
+    load(v.id);
+    voyage=v;
+    v.arrived=true;v.clock=0;
+    if(inward<0) {
+      lens.aim=e.parts.find(p=>p.key===doorway[from])||null;
+      lens.dive=6;lens.frame(9,time);lens.aim=null;
+    }
+    return;
+  }
+  const k=Math.min(1,v.clock/(v.inward?1.35:.8)),out=1-(1-k)**3.2;
+  lens.dive=v.inward<0?6**(1-out):v.inward>0?.42+.58*out:.86+.14*out;
+  v.rush=v.inward>0?.5*(1-out)**2:v.inward<0?.8*(1-out)**2:0;
+  v.veil=1-eased(k*2.1);
+  if(k>=1){voyage=null;lens.dive=1}
+}
+function mark(id) {
+  const siblings=modes[id]||[];
+  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.view===(siblings[0]||id));
+}
 function load(id) {
   if(!factories[id])return;
+  voyage=null;lens.aim=null;lens.dive=1;
   releaseHold();
   if(e) {dispose(e.root);world.layer.remove(e.root)}
   e=factories[id]();
+  world.enter({mood:e.mood,distant:id==='cell'||id==='division'});
   time=0;
   e.update(time);
   const [title,location]=scenes[id];
@@ -47,10 +98,10 @@ function load(id) {
   document.body.dataset.scene=id;
   document.body.classList.remove('focused');
   $('#index span').textContent=id==='cell'?'Organelles':'Structures';
-  $('#scale').hidden=id!=='cell';
+  $('#scale').hidden=!e.nm;
   $('#scrub').hidden=id==='cell';
   $('#hint').innerHTML=id==='cell'?icon('move')+'Drag to rotate &nbsp;·&nbsp; '+(matchMedia('(pointer:coarse)').matches?'Pinch':'Scroll')+' to zoom':'';
-  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.view===(siblings[0]||id));
+  mark(id);
   lens.load(e);
   closeMenus();
 }
@@ -123,13 +174,13 @@ $('#labels').onclick=()=>{
 $('#plus').onclick=()=>lens.zoomTo(1.32);
 $('#minus').onclick=()=>lens.zoomTo(1/1.32);
 $('#reset').onclick=()=>focus(null);
-$('#brand').onclick=()=>load('cell');
+$('#brand').onclick=()=>travel('cell');
 $('#full').hidden=!document.fullscreenEnabled;
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 document.onfullscreenchange=()=>action($('#full'),document.fullscreenElement?'shrink':'expand',document.fullscreenElement?'Exit full screen':'Full screen');
 document.addEventListener('click',ev=>{
   const button=ev.target.closest('button');
-  if(button?.dataset.view)load(button.dataset.view);
+  if(button?.dataset.view)travel(button.dataset.view);
   if(button?.dataset.key)focus(button.dataset.key);
   if(button?.dataset.rate){speed=+button.dataset.rate;closeMenus();playback()}
 });
@@ -163,14 +214,15 @@ for(const event of ['click','input','pointermove','pointerleave','keydown','whee
   window.addEventListener(event,()=>dirty=true,{capture:true,passive:true});
 }
 function frame(now) {
-  const dt=Math.min(.075,(now-previous)/1000);previous=now;
+  const gap=Math.max(0,now-previous)/1000,dt=Math.min(.075,gap);previous=now;
   const running=playing&&!scrubbing&&!$('#info').open;
-  if(!running&&!dirty&&Math.abs(lens.targetZoom-lens.zoom)<.0001&&lens.center.distanceToSquared(lens.offset())<.01){
+  if(!running&&!dirty&&!voyage&&!lens.busy){
     requestAnimationFrame(frame);
     return;
   }
   dirty=false;
-  if(running)time+=dt*speed;
+  if(voyage)voyageFrame(dt);
+  if(running){time+=dt*speed;world.measure(gap)}
   e.update(time);
   if(e.id!=='cell'){
     const f=(time%e.duration)/e.duration;
@@ -183,7 +235,7 @@ function frame(now) {
     }
   }
   lens.frame(dt,time);
-  world.render(time);
+  world.render(time,{reach:lens.size*e.radius,lean:e.root.rotation,rush:voyage?.rush||0,veil:voyage?.veil||0});
   requestAnimationFrame(frame);
 }
 window.onresize=()=>{world.resize();lens.resize()};

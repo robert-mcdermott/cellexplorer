@@ -1,4 +1,11 @@
 import {closeBtn} from './ui.js';
+// Every measured structure used in the molecular views.
+export const structures=[
+  ['7PFO','Replisome core'],['6TNY','DNA polymerase delta and clamp'],['5EXR','Primase complex'],['1X9N','DNA ligase 1'],
+  ['1JMC','Replication protein A'],['2CV5','Nucleosome'],['5FLM','RNA polymerase II'],['6Y0G','Ribosome with tRNA'],
+  ['5XTH','Respiratory supercomplex'],['8H9S','ATP synthase'],['3ZCF','Cytochrome c'],['6MSB','26S proteasome'],
+  ['1UBQ','Ubiquitin'],['3J8Y','Kinesin on a microtubule'],['1XI4','Clathrin coat'],['1N7D','LDL receptor'],
+];
 export const about=closeBtn+`
   <div class="eyebrow">About the model</div>
   <h2>Cell Explorer</h2>
@@ -7,8 +14,12 @@ export const about=closeBtn+`
   <p>Drag to rotate. Scroll or pinch to zoom. Shift-drag, right-drag or use two fingers to pan. Select a label, a model or a name in the structure list to inspect it. The reset button restores the view.</p>
   <p>Use the time slider in process views to watch any moment again. Space toggles playback, arrows rotate, + and − zoom, L toggles labels, R resets and Esc closes a panel.</p>
   <h3>What the animation represents</h3>
-  <p>This is a scientific illustration. Colors, molecular shapes, timing, counts and relative sizes are simplified. The whole-cell scale assumes a diameter of about 20 µm. Small objects are enlarged for visibility. The loops replay selected events, with intermediate steps omitted.</p>
-  <p>Actual human cells differ in shape and organelle content. Some never divide. The division view shows six representative chromosomes instead of the usual 46 and restarts with another parent cell.</p>
+  <p>The main proteins in the molecular views are measured structures at their true relative sizes. DNA keeps its real width, spacing and twist. Scale bars apply to the subject in focus, because the view has perspective.</p>
+  <p>Other parts are illustration. Colors, timing and counts are chosen for clarity, and many steps are left out. Real molecules move far faster, jostle at random and work in even more crowded surroundings. Lipids, adapters, enzymes and LDL are simplified. The whole-cell scale assumes a diameter of about 20 µm, and small objects there are enlarged.</p>
+  <p>Actual human cells differ in shape and organelle content. Some never divide. The division view shows all 46 chromosomes of a female cell, then follows one daughter into its next division.</p>
+  <h3>Molecular structures</h3>
+  <p>Surfaces are computed from entries in the Protein Data Bank, which are free to use under CC0. Most are human proteins. Clathrin and RNA polymerase II come from cattle, and tubulin from pigs.</p>
+  <div class="structures">${structures.map(([id,name])=>`<a href="https://www.rcsb.org/structure/${id}"><b>${id}</b> ${name}</a>`).join('')}</div>
   <h3>Further reading</h3>
   <div class="sources">
     <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/3-2-the-cytoplasm-and-cellular-organelles">OpenStax · Cellular organelles</a>

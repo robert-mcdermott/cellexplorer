@@ -6,6 +6,9 @@ const limit=(n,min,max)=>Math.max(min,Math.min(max,n));
 const compact=()=>innerWidth<800;
 const landscape=()=>innerHeight<=590&&innerWidth>innerHeight;
 
+const ease=(rate,dt)=>1-Math.exp(-dt*rate);
+const units=[[1e3,'μm'],[1,'nm'],[.1,'Å']];
+
 export class Lens {
   constructor(world,onSelect) {
     this.world=world;
@@ -14,6 +17,11 @@ export class Lens {
     this.pan=vec();
     this.center=vec();
     this.spin=new T.Quaternion();
+    this.pivot=vec();       // model point held at the center of the view
+    this.momentum=vec();    // drag velocity that carries on after release
+    this.dive=1;            // extra magnification while changing scale
+    this.aim=null;
+    this.faders=[];
     this.labels=$('#labels').getAttribute('aria-pressed')==='true';
     this.bindPointer();
     this.resize();
@@ -24,6 +32,9 @@ export class Lens {
     const {width:w,height:h}=rect;
     const whole=this.exhibit?.id==='cell';
     this.radius=Math.min(h*.454,w*(compact()?(whole?.43:.368):.27));
+    // Wide scenes step back on a narrow screen so that nothing is cut off.
+    const wide=this.exhibit?.wide;
+    if(wide)this.radius=Math.min(this.radius,w*.485*this.exhibit.radius/wide);
     this.mid=vec(0,innerHeight/2-rect.y-h*.496,0);
     if(compact()) this.mid.y-=h*.018;
   }
@@ -31,26 +42,46 @@ export class Lens {
     this.exhibit=exhibit;
     this.resize();
     this.world.layer.add(exhibit.root);
+    this.faders=exhibit.root.children.map(node=>this.fader(node));
+    // Interior structures can also come and go on their own.
+    for(const node of exhibit.layers||[])this.faders.push(this.fader(node));
+    this.pivot.set(0,0,0);this.momentum.set(0,0,0);
+    this.spin.identity();
     this.reset();
+    for(const f of this.faders)this.show(f,f.goal);
     this.zoom=this.targetZoom;
     this.center.copy(this.mid);
     this.prepare();
+  }
+  // Every material below a node shares one visibility value, so a structure
+  // dissolves smoothly when another is isolated.
+  fader(node) {
+    const f={node,value:1,goal:1,uniform:{value:1}};
+    node.traverse(o=>{if(o.material?.uniforms?.fade)o.material.uniforms.fade=f.uniform});
+    return f;
+  }
+  show(f,value) {
+    f.value=value;
+    f.uniform.value=value*value*(3-2*value);
+    f.node.visible=value>.002;
   }
   reset(key=null) {
     this.selected=this.exhibit.parts.find(p=>p.key===key);
     this.targetZoom=this.selected?.zoom||1;
     this.pan.set(0,0,0);
-    this.spin.identity();
+    this.settling=true;
+    this.momentum.set(0,0,0);
     this.hover=null;
     const isolate=key && this.exhibit.id==='cell';
-    const branch=this.selected?.node;
     const keep=new Set();
-    for(let n=branch;n;n=n.parent)keep.add(n);
-    for(const obj of this.exhibit.root.children) {
-      obj.visible=!isolate || keep.has(obj) ||
-        key==='cytosol' || (key==='vesicle' && ['golgi','rough'].includes(obj.userData.key));
+    for(let n=this.selected?.node;n;n=n.parent)keep.add(n);
+    const top=this.exhibit.root.children;
+    for(const f of this.faders) {
+      const obj=f.node;
+      if(top.includes(obj)) f.goal=+(!isolate || keep.has(obj) || key==='cytosol' ||
+        (key==='vesicle' && ['golgi','rough','vesicle'].includes(obj.userData.key)));
+      else f.goal=this.exhibit.layer?.(obj,key)??1;
     }
-    this.exhibit.inspect?.(key);
   }
   zoomTo(factor,x=innerWidth/2,y=this.box.y+this.box.height/2) {
     const prev=this.targetZoom;
@@ -72,6 +103,7 @@ export class Lens {
   rotate(dx,dy) {
     const amount=Math.hypot(dx,dy);
     if(!amount)return;
+    this.settling=false;
     const axis=vec(dy,dx,0).normalize();
     this.spin.premultiply(new T.Quaternion().setFromAxisAngle(axis,amount*1.8/this.radius)).normalize();
   }
@@ -79,35 +111,67 @@ export class Lens {
     const p=typeof part.anchor==='function'?part.anchor():part.anchor;
     return part.node.localToWorld(p.clone());
   }
+  // The camera has perspective. Convert a point to pixels from the center.
+  project(p) {
+    const k=this.world.eye/Math.max(1,this.world.eye-p.z);
+    return {x:p.x*k,y:p.y*k,ahead:p.z<this.world.eye*.93};
+  }
+  get busy() {
+    return Math.abs(this.targetZoom/this.zoom-1)>.0004||this.center.distanceToSquared(this.offset())>.01||
+      this.momentum.lengthSq()>.01||this.faders.some(f=>f.value!==f.goal)||this.turning;
+  }
   frame(dt,time) {
-    const e=this.exhibit,root=e.root, rate=1-Math.exp(-dt*11);
-    this.zoom+=(this.targetZoom-this.zoom)*rate;
-    const size=this.radius*this.zoom/e.radius;
+    const e=this.exhibit,root=e.root, rate=ease(6.5,dt);
+    this.zoom*=(this.targetZoom/this.zoom)**rate;
+    if(!this.held&&this.momentum.lengthSq()>.01) {
+      this.rotate(this.momentum.x*dt,this.momentum.y*dt);
+      this.momentum.multiplyScalar(Math.exp(-dt*2.7));
+    }
+    this.turning=this.settling&&Math.abs(this.spin.w)<.999999;
+    if(this.turning)this.spin.slerp(new T.Quaternion(),ease(5,dt));
+    for(const f of this.faders)if(f.value!==f.goal) {
+      const step=dt/.62;
+      this.show(f,f.goal>f.value?Math.min(f.goal,f.value+step):Math.max(f.goal,f.value-step));
+    }
+    const size=this.radius*this.zoom*this.dive/e.radius;
     root.scale.setScalar(size);
-    const drift=e.id==='cell'?.085:0;
-    root.quaternion.setFromEuler(new T.Euler(drift*Math.sin(time*.19),drift*Math.sin(time*.257),0));
+    const drift=e.drift??.05;
+    root.quaternion.setFromEuler(new T.Euler(drift*.8*Math.sin(time*.19),drift*Math.sin(time*.137),drift*.18*Math.sin(time*.11)));
     root.quaternion.premultiply(this.spin);
     this.center.lerp(this.offset(),rate);
     root.position.copy(this.center).add(this.pan);
-    if(this.selected) {
-      // A label often points to the edge. Orbit isolated structures around
-      // their own center, keeping the label anchor for moving details.
-      const centered=e.id==='cell'&&!['ribosome','pores'].includes(this.selected.key);
-      const q=centered?this.selected.node.localToWorld(vec()):this.anchor(this.selected);
-      root.position.sub(q.sub(root.position));
-    }
     root.updateMatrixWorld(true);
+    // A label often points to the edge. Orbit isolated structures around
+    // their own center, keeping the label anchor for moving details.
+    const target=vec(),subject=this.aim||this.selected;
+    if(subject) {
+      const centered=e.id==='cell'&&!['ribosome','pores'].includes(subject.key);
+      const q=centered?subject.node.localToWorld(subject.focus?.clone()||vec()):this.anchor(subject);
+      target.copy(root.worldToLocal(q));
+    }
+    this.pivot.lerp(target,this.aim?ease(9,dt):rate);
+    if(this.pivot.distanceToSquared(target)>1e-7)this.turning=true;
+    root.position.sub(this.pivot.clone().applyQuaternion(root.quaternion).multiplyScalar(size));
+    root.updateMatrixWorld(true);
+    this.size=size;
     const mag=(Math.round(this.zoom*10)/10)+'×';
     if($('#magnification').textContent!==mag) $('#magnification').textContent=mag;
-    if(e.id==='cell'){
-      const length=5/(2**Math.round(Math.log2(this.zoom)));
-      const txt=Number(length.toFixed(3))+' μm';
-      const scale=$('#scale');
-      if(scale.dataset.value!==txt) scale.innerHTML=txt+'<b></b>';
-      scale.dataset.value=txt;
-      scale.style.width=(length*size/10)+'px';
-    }
+    this.rule();
     this.leaders();
+  }
+  // Pick a round length for the scale bar at the current magnification.
+  rule() {
+    const nm=this.exhibit.nm;
+    if(!nm)return;
+    const pixels=this.radius*this.zoom/this.exhibit.radius/nm;
+    const span=(compact()?64:112)/pixels,power=10**Math.floor(Math.log10(span));
+    const length=[1,2,5,10].map(v=>v*power).reduce((a,b)=>Math.abs(Math.log(a/span))<Math.abs(Math.log(b/span))?a:b);
+    const [factor,unit]=units.find(([v])=>length>=v*.999)||units[2];
+    const txt=Number((length/factor).toPrecision(3))+' '+unit;
+    const scale=$('#scale');
+    if(scale.dataset.value!==txt) scale.innerHTML=txt+'<b></b>';
+    scale.dataset.value=txt;
+    scale.style.width=length*pixels+'px';
   }
   prepare() {
     const svg=$('#lines');
@@ -134,7 +198,7 @@ export class Lens {
   leaders() {
     const {width:w,height:h,top}=this.box;
     const small=compact();
-    const visible=this.labels&&!this.selected;
+    const visible=this.labels&&!this.selected&&!this.aim&&Math.abs(this.dive-1)<.02;
     if(!visible) {
       $('#leaders').hidden=true;
       return;
@@ -143,11 +207,11 @@ export class Lens {
     const whole=this.exhibit.id==='cell';
     const rows=[[],[]];
     for(const p of this.exhibit.parts) {
-      const a=this.anchor(p);
+      const a=this.project(this.anchor(p));
       const x=w/2+a.x,y=innerHeight/2-a.y-top;
       const over=this.hover===p.key;
       const valid=(typeof p.show==='function'?p.show():true);
-      const use=valid && (p.side||over) && x>8&&x<w-8&&y>4&&y<h-5;
+      const use=valid && a.ahead && (p.side||over) && x>8&&x<w-8&&y>4&&y<h-5;
       p.btn.hidden=!use;
       p.g.style.display=use?'':'none';
       if(!use) continue;
@@ -202,9 +266,10 @@ export class Lens {
   }
   pick(x,y) {
     const ray=new T.Raycaster();
+    ray.near=this.world.eye*.2;
     ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),this.world.camera);
     const targets=[];
-    this.exhibit.root.traverseVisible(o=>{if(o.isMesh)targets.push(o)});
+    this.exhibit.root.traverseVisible(o=>{if(o.isMesh&&!o.userData.scenery)targets.push(o)});
     let boundary;
     for(const hit of ray.intersectObjects(targets,false)) {
       let obj=hit.object;
@@ -222,7 +287,13 @@ export class Lens {
   bindPointer() {
     const canvas=this.world.canvas;
     const touch=new Map();
-    let moved=0,lastHover=0;
+    let moved=0,lastHover=0,stamp=0;
+    const release=e=>{
+      this.held=touch.size>0;
+      // A pause before letting go means the model should stay where it is.
+      if(e.timeStamp-stamp>70||!this.world.motion)this.momentum.set(0,0,0);
+      this.momentum.clampLength(0,2600);
+    };
     canvas.oncontextmenu=e=>e.preventDefault();
     canvas.onwheel=e=>{
       e.preventDefault();
@@ -231,6 +302,7 @@ export class Lens {
     canvas.onpointerdown=e=>{
       canvas.setPointerCapture(e.pointerId);
       touch.set(e.pointerId,[e.clientX,e.clientY]);
+      this.held=true;this.momentum.set(0,0,0);stamp=e.timeStamp;
       moved=touch.size>1?10:0;
       this.hover=null;
     };
@@ -251,7 +323,12 @@ export class Lens {
         this.zoomTo(now/Math.max(prev,1),(other[0]+p[0])*.5,(other[1]+p[1])*.5);
         this.pan.add(vec(dx*.5,-dy*.5));
       } else if(e.shiftKey||e.buttons===2) this.pan.add(vec(dx,-dy));
-      else this.rotate(dx,dy);
+      else {
+        this.rotate(dx,dy);
+        const gap=Math.max(.004,(e.timeStamp-stamp)/1000);
+        this.momentum.lerp(vec(dx/gap,dy/gap),Math.min(1,gap*22));
+      }
+      stamp=e.timeStamp;
       touch.set(e.pointerId,[e.clientX,e.clientY]);
     };
     canvas.onpointerup=e=>{
@@ -260,8 +337,9 @@ export class Lens {
         if(key)this.onSelect(key);
       }
       touch.delete(e.pointerId);
+      release(e);
     };
-    canvas.onlostpointercapture=canvas.onpointercancel=e=>touch.delete(e.pointerId);
+    canvas.onlostpointercapture=canvas.onpointercancel=e=>{touch.delete(e.pointerId);release(e)};
     canvas.onpointerleave=()=>this.hover=null;
   }
 }
